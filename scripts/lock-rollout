@@ -1,0 +1,380 @@
+#!/usr/bin/env bash
+# lock-rollout — forced early flake.lock rollout DESK → NAS_PROD → VPS_PROD (AINF-637, docs/akunito/plans/lock-rollout.md §4).
+#   lock-rollout start [--dry-run] [--rebuild] [input…]  farm candidate (sudo nix-farm-candidate-now on the VPS, every profile green with
+#                                            this candidate id) → lock into DESK's worktree, uncommitted → install.sh DESK -s →
+#                                            ONE confirmation → the lock alone committed on origin/main and pushed → the farm
+#                                            builds it (record opens, mode human) → NAS (awake window only) → VPS
+#   lock-rollout --resume [--dry-run]        go on after the last finished step (state: <gitdir>/lock-rollout/state, also
+#                                            the marker scripts/dotfiles-sync reads)
+#   lock-rollout status | abort
+# A start whose candidate step was cut (ssh drop) picks the candidate it asked for up when it finished green, instead of
+# building again (same inputs; --rebuild forces a new one).
+# --resume never deploys a ring again once its phase for this lock is anything but pending: failed / suspect / blocked, a
+# revert or a record for another lock stop without deploying (phase-6 audit: resume used to redeploy a rolled-back lock).
+# A ring goes on only when the previous one is "deployed" for this lock in the farm's rollout record (plan §4.4; the gate's
+# forced runs accept deployed, plan §3.3); every wait is bounded and a timeout STOPS, it never proceeds.
+# Never add/stash/reset/checkout in the shared checkout: the commit is built in a temporary index (origin/main's tree + the
+# candidate lock, parent origin/main), so another session's staged work cannot end up in it.
+# Exit: 0 done or nothing to do, 1 stopped (the message says where the fleet is and how to go on), 75 paused (NAS asleep), 2 usage.
+# Overridable for scripts/tests/lock-rollout-test.sh: LOCK_ROLLOUT_DIR _VPS_SSH _NAS_SSH _FARM_URL _FARM_IP _INSTALL _SYNC
+# _LAST_DEPLOY _TTY _NAS_WINDOW _CLOCK_HM _FARM_WAIT _PHASE_WAIT _CAND_WAIT _POLL.
+set -u
+
+main() {
+DIR=${LOCK_ROLLOUT_DIR:-$HOME/.dotfiles}
+g() { git -C "$DIR" "$@"; }
+GITDIR=$(g rev-parse --absolute-git-dir 2>/dev/null) || { echo "lock-rollout: $DIR is not a git checkout"; return 2; }
+SD=$GITDIR/lock-rollout; STATE=$SD/state; CLOCK=$SD/candidate.lock
+PROFILE=$(cat "$DIR/.active-profile" 2>/dev/null || true)
+local -a VPS NAS
+read -ra VPS <<<"${LOCK_ROLLOUT_VPS_SSH:-ssh -A -p 56777 -o BatchMode=yes -o ConnectTimeout=10 akunito@100.64.0.6}"
+read -ra NAS <<<"${LOCK_ROLLOUT_NAS_SSH:-ssh -A -o BatchMode=yes -o ConnectTimeout=10 akunito@100.64.0.1}"
+FARM_URL=${LOCK_ROLLOUT_FARM_URL:-https://farm.local.akunito.com/index.json}; FARM_IP=${LOCK_ROLLOUT_FARM_IP:-100.64.0.6}
+FARM_HOST=${FARM_URL#*://}; FARM_HOST=${FARM_HOST%%/*}
+INSTALL=${LOCK_ROLLOUT_INSTALL:-$DIR/install.sh}; SYNC=${LOCK_ROLLOUT_SYNC:-$DIR/scripts/dotfiles-sync}
+LAST=${LOCK_ROLLOUT_LAST_DEPLOY:-${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/last-deploy.json}
+TTY=${LOCK_ROLLOUT_TTY:-/dev/tty}
+NAS_WINDOW=${LOCK_ROLLOUT_NAS_WINDOW:-16:00-22:00}   # awake 16:00-23:00; 22:00 leaves a deploy + the phase wait before the 23:00 sleep
+FARM_WAIT=${LOCK_ROLLOUT_FARM_WAIT:-2700}    # the farm built the 11-27 candidate's 7 profiles in 34 min (cache cold)
+PHASE_WAIT=${LOCK_ROLLOUT_PHASE_WAIT:-1200}  # node textfile → VPS Prometheus scrape → collector every 2 min
+CAND_WAIT=${LOCK_ROLLOUT_CAND_WAIT:-120}
+POLL=${LOCK_ROLLOUT_POLL:-30}
+DRY=0; REBUILD=0; CMD=""; local -a INPUTS=()
+local a
+for a in "$@"; do case "$a" in
+    --dry-run) DRY=1 ;;
+    --rebuild) REBUILD=1 ;;
+    --resume|resume) CMD=resume ;;
+    start|status|abort) CMD=$a ;;
+    -h|--help) usage; return 0 ;;
+    -*) usage; return 2 ;;
+    *) [ "$CMD" = start ] || { usage; return 2; }
+       [[ "$a" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "lock-rollout: '$a' is not a flake input name"; return 2; }
+       INPUTS+=("$a") ;;
+esac; done
+[ -n "$CMD" ] || { usage; return 2; }
+declare -gA S=()
+load || true
+case "$CMD" in
+    status) show_status; return 0 ;;
+    abort) locked || return 1; do_abort; return $? ;;
+    start)
+        if [ -f "$STATE" ]; then echo "lock-rollout: a rollout is in progress (step ${S[step]:-?}, lock ${S[candidate_sha]:0:8}): lock-rollout --resume, or lock-rollout abort"; return 1; fi
+        preflight || return 1
+        if [ "$DRY" = 1 ]; then
+            say "dry-run: would run on VPS_PROD: sudo nix-farm-candidate-now ${INPUTS[*]:-(the weekly input list)}"
+            say "dry-run: then: candidate lock into $DIR/flake.lock (uncommitted), $INSTALL $DIR $PROFILE -s, ONE confirmation, commit + push the lock alone, farm build, NAS_PROD (window $NAS_WINDOW), VPS_PROD"
+            return 0
+        fi
+        locked || return 1
+        do_candidate || return $?
+        [ -f "$STATE" ] || return 0   # lock unchanged: nothing to roll out
+        run_steps; return $? ;;
+    resume)
+        [ -f "$STATE" ] || { echo "lock-rollout: no rollout in progress"; return 0; }
+        if [ "$DRY" = 1 ]; then say "dry-run: lock ${S[candidate_sha]:0:8} (candidate ${S[cand_id]:-?}) finished step '${S[step]}'; next: $(next_of "${S[step]}")"; return 0; fi
+        locked || return 1
+        run_steps; return $? ;;
+esac
+}
+
+usage() { echo "usage: lock-rollout start [--dry-run] [--rebuild] [flake-input …] | --resume [--dry-run] | status | abort"; }
+say() { printf '%s\n' "[lock-rollout $(date '+%T')] $*"; }
+red() { printf '\033[0;31m%s\033[0m\n' "[lock-rollout] $*"; }
+# one run at a time (fd 8; children get it closed so nothing outlives the run holding it)
+locked() { mkdir -p "$SD" && exec 8>>"$SD/run.lock" && flock -n 8 && return 0; echo "lock-rollout: another lock-rollout runs on this checkout"; return 1; }
+load() { S=(); [ -f "$STATE" ] || return 1; local k v; while IFS='=' read -r k v; do [[ "$k" =~ ^[a-z_]+$ ]] && S[$k]=$v; done <"$STATE"; }
+# never re-creates a state file someone dropped (dotfiles-sync drops it when main's lock moved elsewhere): only `save new`
+save() { [ "${1:-}" = new ] || [ -f "$STATE" ] || return 1; local k t=$STATE.tmp; : >"$t"; for k in "${!S[@]}"; do printf '%s=%s\n' "$k" "${S[$k]}" >>"$t"; done; mv "$t" "$STATE"; }
+step() { S[step]=$1; S[ts_$1]=$(date +%s); save || { stop "this run's state file is gone"; return; }; say "step '$1' done"; }
+next_of() { case "$1" in lock) echo "write the candidate lock" ;; candidate) echo "DESK deploy" ;; desk) echo "your confirmation" ;; confirmed) echo "commit + push" ;; pushed) echo "farm build" ;; farm) echo "NAS_PROD" ;; nas) echo "VPS_PROD" ;; *) echo "?" ;; esac; }
+wlock() { g hash-object flake.lock 2>/dev/null || echo -; }
+headlock() { g rev-parse -q --verify HEAD:flake.lock 2>/dev/null || echo -; }
+idxlock() { g rev-parse -q --verify :flake.lock 2>/dev/null || echo -; }
+index() { curl -sf -m 10 --resolve "$FARM_HOST:443:$FARM_IP" "$FARM_URL" 2>/dev/null; }
+iq() { # $1 = python code over the index that sets `out`; prints it ("unreachable" without an index, "error" on bad data)
+    local j; j=$(index) || { echo unreachable; return 0; }
+    python3 -c 'import json,sys
+d=json.loads(sys.argv[1]); C=sys.argv[3]; ID=sys.argv[4]; P=sys.argv[5]
+r=d.get("rollout") or {}; pr=d.get("profiles") or {}; ca=d.get("candidate") or {}; cm=d.get("candidate_meta") or {}
+rings=r.get("rings") or {}; out="error"
+exec(sys.argv[2]); print(out)' "$j" "$1" "${S[candidate_sha]:-}" "${2:-}" "${3:-}" 2>/dev/null || echo error
+}
+# the manual candidate asked for with inputs P, newer than ID: ok <id> <lock> <base> when every farm profile is green with
+# that id, red <profiles>, else wait. A weekly candidate, or one built for other inputs, is never taken (meta.json says which).
+CAND_PY='
+cid=cm.get("id")
+mine=lambda p: (ca.get(p) or {}).get("cand")==cid
+bad=[p for p in pr if mine(p) and ca[p].get("status")=="failed"]
+if not cid or cid==ID or cm.get("source")!="manual" or (cm.get("requested") or "")!=P: out="wait"
+elif bad: out="red "+",".join(sorted(bad))
+elif pr and all(mine(p) and ca[p].get("status")=="ok" for p in pr): out="ok %s %s %s" % (cid,cm["lock_sha"],cm["base"])
+else: out="wait"'
+# lock C on main built green for both rings and the record opened for it
+FARM_PY='
+bad=[p for p in ("NAS_PROD","VPS_PROD") if (pr.get(p) or {}).get("lock_sha")==C and pr[p].get("status")=="failed"]
+if bad: out="red "+",".join(bad)
+elif r.get("lock_sha")==C and all((pr.get(p) or {}).get("lock_sha")==C and pr[p].get("status")=="ok" for p in ("NAS_PROD","VPS_PROD")): out="ok"
+else: out="wait (record %s)" % (r.get("lock_sha") or "-")[:8]'
+RING_PY='
+if r.get("lock_sha")!=C: out="gone %s" % (r.get("lock_sha") or "-")
+elif r.get("mode")=="revert": out="revert"
+elif r.get("state")=="done": out="ok done"
+else: out=(rings.get(P) or {}).get("phase") or "pending"'
+
+# where the fleet is, for every stop
+fleet() {
+    local C=${S[candidate_sha]:-}
+    case "${S[step]:-}" in
+        ""|lock|candidate) echo "Nothing pushed: main, the farm's record, NAS and VPS are untouched. DESK's worktree flake.lock = candidate ${C:0:8} (uncommitted); DESK $( [ -n "${S[desk_started]:-}" ] && echo "may run it (install.sh ran)" || echo "still runs its old lock")." ;;
+        desk|confirmed) echo "Nothing pushed: main, the farm's record, NAS and VPS are untouched. DESK runs candidate ${C:0:8} from its worktree (uncommitted)." ;;
+        pushed|farm) echo "main carries lock ${C:0:8} (commit ${S[commit]:0:8}); NAS_PROD and VPS_PROD were not deployed by this run (their scheduled runs follow the record: VPS waits for NAS)." ;;
+        nas) echo "main carries lock ${C:0:8}; NAS_PROD deployed it; VPS_PROD not yet (its scheduled run waits for NAS confirmed)." ;;
+        *) echo "state: ${S[step]}" ;;
+    esac
+}
+stop() { # $1 message [$2 exit code] [$3 = final: the lock goes no further, resuming is pointless]
+    red "STOPPED: $1"
+    if [ ! -f "$STATE" ]; then
+        [ -z "${S[step]:-}" ] || red "This run's state is gone (dotfiles-sync drops it when main's lock moved elsewhere, or after 48 h): its candidate is dead. $(fleet)"
+        red "Go on: lock-rollout start (a new run)"
+        return "${2:-1}"
+    fi
+    red "Fleet: $(fleet)"
+    if [ "${3:-}" = final ]; then
+        red "Do NOT resume: lock ${S[candidate_sha]:0:8} goes no further. Look at the ring (its journal, Telegram). Taking the lock back = a revert commit of flake.lock on main (commit by path, push); then lock-rollout abort drops this run's state, and a new lock-rollout start begins again."
+        return "${2:-1}"
+    fi
+    case "${S[step]:-}" in
+        ""|lock|candidate|desk|confirmed) red "Go on: lock-rollout --resume   |   give up: lock-rollout abort (puts HEAD's flake.lock back in the worktree)" ;;
+        *) red "Go on: lock-rollout --resume   |   the lock is on main: taking it back means a revert commit of flake.lock" ;;
+    esac
+    return "${2:-1}"
+}
+preflight() {
+    [ "$PROFILE" = DESK ] || { echo "lock-rollout: runs on DESK (the first ring, plan §4); this checkout is '$PROFILE'"; return 1; }
+    [ "$(g symbolic-ref -q HEAD)" = refs/heads/main ] || { echo "lock-rollout: the checkout is not on main"; return 1; }
+    if ! g diff --quiet -- flake.lock || ! g diff --cached --quiet -- flake.lock; then
+        echo "lock-rollout: flake.lock is modified or staged here (another session's pin bump?) — commit it by path or drop it first"; return 1
+    fi
+    deploy_busy && { echo "lock-rollout: a deploy holds $GITDIR/deploy.lock"; return 1; }
+    return 0
+}
+deploy_busy() { local h; h=$(cat "$GITDIR/deploy.lock" 2>/dev/null) || return 1; [ -n "${h%% *}" ] && kill -0 "${h%% *}" 2>/dev/null; }
+
+# 1. candidate on the farm, then the lock into DESK's worktree (plan §4.1-2)
+do_candidate() {
+    local before="" rc res C CID BASE w=0 req=$SD/request rb ri
+    # a stop after the build forgets the request: a start again must not pick the same unusable candidate up (base mismatch
+    # loop, phase-6 re-audit); only an ssh drop or a busy farm keep it, for the candidate that is still building
+    cstop() { rm -f "$req"; stop "$@"; }
+    mkdir -p "$SD"
+    # the candidate an earlier start asked for (same inputs), finished green after that start lost its ssh session
+    if [ "$REBUILD" = 0 ] && IFS='|' read -r rb ri 2>/dev/null <"$req" && [ "$ri" = "${INPUTS[*]}" ]; then
+        res=$(iq "$CAND_PY" "$rb" "$ri")
+        case "$res" in ok\ *) before=$rb; say "picking up candidate ${res#ok } built for the earlier start (lock-rollout start --rebuild builds a new one)" ;; esac
+    fi
+    if [ -z "$before" ]; then
+        before=$(iq 'out=cm.get("id") or "-"')
+        [ "$before" != unreachable ] || { echo "lock-rollout: farm index $FARM_URL unreachable"; return 1; }
+        printf '%s|%s\n' "$before" "${INPUTS[*]}" >"$req"
+        say "building a candidate lock on the farm (sudo nix-farm-candidate-now ${INPUTS[*]:-}) — every profile, ~3-35 min"
+        rc=0; "${VPS[@]}" sudo nix-farm-candidate-now "${INPUTS[@]}" 8>&- || rc=$?
+        case "$rc" in
+            0) ;;
+            3) rm -f "$req"; say "the lock is unchanged: nothing to roll out"; return 0 ;;
+            75) stop "the farm is busy (another candidate or build): try again later"; return ;;
+            255) stop "ssh to the VPS dropped while the candidate was building: the farm unit may still be running — check with: ${VPS[*]} systemctl status nix-farm-candidate. Once it has ended, lock-rollout start ${INPUTS[*]} again picks a green candidate up instead of rebuilding"; return ;;
+            *) cstop "the candidate failed on the farm (nix-farm-candidate-now exit $rc; output above, logs in /var/lib/nix-farm/log)"; return ;;
+        esac
+    fi
+    # every profile green with THIS candidate id (an older candidate's files must not count)
+    while :; do
+        res=$(iq "$CAND_PY" "$before" "${INPUTS[*]}")
+        case "$res" in ok\ *) break ;; red\ *) cstop "candidate red for ${res#red }"; return ;; esac
+        [ "$w" -ge "$CAND_WAIT" ] && { cstop "the farm index does not show a green candidate newer than $before after ${w}s ($res)"; return; }
+        sleep "$POLL"; w=$((w + POLL))
+    done
+    read -r _ CID C BASE <<<"$res"
+    mkdir -p "$SD"
+    "${VPS[@]}" sudo nix-farm-candidate-now --lock >"$CLOCK.tmp" 8>&- || { rm -f "$CLOCK.tmp"; cstop "could not read the candidate lock from the farm"; return; }
+    [ "$(git hash-object "$CLOCK.tmp")" = "$C" ] || { rm -f "$CLOCK.tmp"; cstop "the farm's candidate lock is not ${C:0:8} (a newer candidate replaced it?)"; return; }
+    g cat-file -e "$BASE^{commit}" 2>/dev/null || g fetch -q origin main 8>&- || true
+    g cat-file -e "$BASE^{commit}" 2>/dev/null || { rm -f "$CLOCK.tmp"; cstop "the candidate's base ${BASE:0:8} is not in this checkout"; return; }
+    # the candidate lock belongs to the base's flake.nix: DESK must build exactly that pair
+    g diff --quiet "$BASE" HEAD -- flake.nix flake.lock || { rm -f "$CLOCK.tmp"; cstop "DESK's flake.nix/flake.lock differ from the candidate's base ${BASE:0:8}: integrate main first (waybar click / dotfiles-sync), then start again"; return; }
+    preflight || { rm -f "$CLOCK.tmp" "$req"; return 1; }
+    S=([step]=lock [candidate_sha]=$C [cand_id]=$CID [base_rev]=$BASE [prev_sha]=$(headlock) [started]=$(date +%s) [inputs]="${INPUTS[*]}")
+    save new; mv "$CLOCK.tmp" "$CLOCK"; rm -f "$req"
+    say "candidate $CID green for every profile: lock ${C:0:8} (base ${BASE:0:8})"
+    return 0
+}
+put_lock() { # the candidate into the worktree, only over HEAD's own lock
+    local W; W=$(wlock)
+    [ "$W" = "${S[candidate_sha]}" ] && return 0
+    if [ "$W" = "${S[prev_sha]}" ] && [ "$(idxlock)" = "${S[prev_sha]}" ]; then cp "$CLOCK" "$DIR/flake.lock"; [ "$(wlock)" = "${S[candidate_sha]}" ] && return 0; fi
+    stop "flake.lock here is ${W:0:8}, neither HEAD's (${S[prev_sha]:0:8}) nor the candidate: someone changed it — look, then lock-rollout abort"
+}
+desk_proof() { # DESK runs the candidate: worktree lock and last-deploy.json (install.sh writes it last, after a deploy that got that far)
+    local W lj
+    W=$(wlock); [ "$W" = "${S[candidate_sha]}" ] || { stop "flake.lock here is ${W:0:8}, not the candidate ${S[candidate_sha]:0:8} (nix rewrites a lock whose inputs disagree; another session may have run nix flake update)"; return; }
+    lj=$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("lock_sha") or "-",d.get("ts") or 0,d.get("status") or "-")' "$LAST" 2>/dev/null) || lj="- 0 -"
+    read -r DL DT DS <<<"$lj"
+    if ! { [ "$DL" = "${S[candidate_sha]}" ] && [ "${DT%.*}" -ge "${S[desk_started]:-0}" ] && { [ "$DS" = ok ] || [ "${DS#warn}" != "$DS" ]; }; }; then
+        stop "DESK's last-deploy.json ($LAST) does not show the candidate deployed by this run (lock ${DL:0:8}, ts $DT, status $DS)"; return
+    fi
+    return 0
+}
+desk_deploy() {
+    put_lock || return
+    deploy_busy && { stop "a deploy holds $GITDIR/deploy.lock"; return; }
+    S[desk_started]=$(date +%s); save || { stop "this run's state file is gone"; return; }
+    say "deploying DESK with the candidate: $INSTALL $DIR $PROFILE -s"
+    local rc=0; "$INSTALL" "$DIR" "$PROFILE" -s 8>&- || rc=$?
+    # install.sh's dotfiles-sync drops the state when main's lock moved elsewhere meanwhile: then this candidate is dead
+    [ -f "$STATE" ] || { stop "main's lock moved during the DESK deploy (dotfiles-sync dropped this run's state)"; return; }
+    [ "$rc" = 0 ] || { stop "DESK deploy failed (install.sh exit $rc; log in ~/.local/state/dotfiles/deploy-$PROFILE-*.log)"; return; }
+    desk_proof || return
+    [ "$DS" = ok ] || say "DESK's deploy warned: ${DS#warn}"
+    step desk
+}
+confirm() {
+    desk_proof || return
+    local ans=""
+    [ -r "$TTY" ] || { stop "the confirmation needs a terminal ($TTY)"; return; }
+    printf '\n%s\n%s\n%s\n> ' "DESK now runs lock ${S[candidate_sha]:0:8} (candidate ${S[cand_id]}). Check DESK first." \
+        "Type yes to commit + push the lock and roll NAS_PROD → VPS_PROD without another question;" \
+        "anything else stops here (nothing pushed; lock-rollout --resume asks again)."
+    IFS= read -r ans <"$TTY" || ans=""
+    [ "$ans" = yes ] || { stop "not confirmed ('$ans')"; return; }
+    step confirmed
+}
+push_lock() {
+    desk_proof || return
+    local i R RL tmpidx tree commit
+    for i in 1 2 3; do
+        g fetch -q origin main 8>&- || { [ "$i" = 3 ] && { stop "cannot fetch origin"; return; }; sleep 5; continue; }
+        R=$(g rev-parse refs/remotes/origin/main); RL=$(g rev-parse -q --verify "$R:flake.lock" || echo -)
+        # a push whose answer was lost (or a resume after it): main already has this lock
+        if [ "$RL" = "${S[candidate_sha]}" ]; then S[commit]=$R; say "main ${R:0:8} already carries lock ${RL:0:8}"; break; fi
+        g diff --quiet "${S[base_rev]}" "$R" -- flake.nix flake.lock || { stop "main changed flake.nix or flake.lock since the candidate's base ${S[base_rev]:0:8}: this candidate no longer fits — lock-rollout abort, then start again"; return; }
+        g hash-object -w "$CLOCK" >/dev/null
+        tmpidx=$(mktemp "$SD/index.XXXXXX")
+        if ! { GIT_INDEX_FILE=$tmpidx g read-tree "$R" && GIT_INDEX_FILE=$tmpidx g update-index --cacheinfo "100644,${S[candidate_sha]},flake.lock" \
+               && tree=$(GIT_INDEX_FILE=$tmpidx g write-tree); }; then rm -f "$tmpidx"; stop "could not build the commit"; return; fi
+        rm -f "$tmpidx"
+        commit=$(g commit-tree "$tree" -p "$R" -m "flake.lock: forced rollout $(date +%F), candidate ${S[cand_id]} confirmed on DESK (AINF-637)") || { stop "commit-tree failed"; return; }
+        if g push -q origin "$commit:refs/heads/main" 8>&-; then S[commit]=$commit; say "pushed ${commit:0:8} (lock ${S[candidate_sha]:0:8} on top of ${R:0:8})"; break; fi
+        [ "$i" = 3 ] && { stop "push rejected 3 times"; return; }
+        say "push rejected (main moved?) — fetching and building the commit again"; sleep 5
+    done
+    step pushed || return
+    # DESK takes main: its worktree lock already is main's (dotfiles-sync's forced-rollout case)
+    "$SYNC" -C "$DIR" 8>&- || say "dotfiles-sync did not integrate main here (message above): DESK keeps running the candidate, the rollout goes on"
+}
+farm_wait() {
+    local w=0 res
+    say "waiting for the farm to build lock ${S[candidate_sha]:0:8} for NAS_PROD and VPS_PROD"
+    while :; do
+        res=$(iq "$FARM_PY")
+        case "$res" in ok) break ;; red\ *) stop "the farm build of lock ${S[candidate_sha]:0:8} FAILED for ${res#red }"; return ;; esac
+        [ "$w" -ge "$FARM_WAIT" ] && { stop "the farm has not built lock ${S[candidate_sha]:0:8} after $((w / 60)) min ($res) — not going on"; return; }
+        sleep "$POLL"; w=$((w + POLL))
+    done
+    step farm
+}
+in_window() {
+    local hm=${LOCK_ROLLOUT_CLOCK_HM:-$(date +%H%M)} a=${NAS_WINDOW%-*} b=${NAS_WINDOW#*-}
+    a=${a/:/}; b=${b/:/}
+    [ "$((10#$hm))" -ge "$((10#$a))" ] && [ "$((10#$hm))" -lt "$((10#$b))" ]
+}
+ring_state() { iq "$RING_PY" "" "$1"; }
+# a ring that is not pending for this lock is never deployed (again); a state that cannot heal by itself stops for good
+ring_stop() { # $1 profile $2 ring state
+    local C=${S[candidate_sha]:0:8}
+    case "$2" in
+        failed) stop "$1 is 'failed' for lock $C (rolled back)" 1 final ;;
+        revert) stop "lock $C was reverted (record mode revert)" 1 final ;;
+        gone\ *) stop "the rollout record now describes lock ${2#gone }, not $C (a revert or a newer lock): NAS_PROD and VPS_PROD are left alone" 1 final ;;
+        blocked) stop "$1 is 'blocked' for lock $C: it needs install.sh -b + reboot, then install.sh without -b; once its ring reports 'deployed', lock-rollout --resume goes on (it never deploys $1 again)" ;;
+        suspect) stop "$1 is 'suspect' for lock $C (second pass red): fix it; once the hourly second pass turns it 'confirmed', lock-rollout --resume goes on (it never deploys $1 again)" ;;
+        pending) stop "$1 has not reported 'deployed' for lock $C" ;;
+        unreachable|error) stop "cannot read the farm's rollout record ($2)" ;;
+        *) stop "$1: unexpected ring state '$2' for lock $C" 1 final ;;
+    esac
+}
+ring_ok() { case "$1" in "ok done"|deployed|confirmed|n/a) return 0 ;; esac; return 1; }
+deploy_ring() { # $1 profile, rest = ssh command
+    local P=$1 rc=0 w=0 ph; shift
+    ph=$(ring_state "$P")
+    ring_ok "$ph" && { say "$P is already $ph for lock ${S[candidate_sha]:0:8}"; return 0; }
+    [ "$ph" = pending ] || { ring_stop "$P" "$ph"; return; }
+    "$@" true 8>&- || { stop "$P is unreachable over ssh"; return; }
+    say "deploying $P: sudo dotfiles-deploy-now"
+    "$@" sudo dotfiles-deploy-now 8>&- || rc=$?
+    case "$rc" in
+        0) ;;
+        75) stop "$P skipped the deploy (dotfiles-deploy-now 75, reason above)"; return ;;
+        255) say "ssh to $P ended with 255 (the switch may restart the network): the deploy unit runs on; watching the record" ;;
+        *) stop "$P deploy failed or was rolled back (dotfiles-deploy-now exit $rc); a rolled-back ring reads 'failed' and is never deployed again by --resume"; return ;;
+    esac
+    # deploy.sh / dotfiles-deploy-now exit 0 on a skip too: only the ring's phase for this lock proves the deploy (plan §4.4)
+    while :; do
+        ph=$(ring_state "$P")
+        ring_ok "$ph" && { say "$P: $ph for lock ${S[candidate_sha]:0:8}"; return 0; }
+        case "$ph" in pending|unreachable|error) ;; *) ring_stop "$P" "$ph"; return ;; esac
+        [ "$w" -ge "$PHASE_WAIT" ] && { stop "$P has not reported 'deployed' for lock ${S[candidate_sha]:0:8} after $((w / 60)) min ($ph) — not going on"; return; }
+        sleep "$POLL"; w=$((w + POLL))
+    done
+}
+nas_ring() {
+    # wake-on-LAN from S3 is unreliable (scripts/nas-wol.sh): never wake it for this, stop and say when
+    in_window || { stop "NAS_PROD sleeps outside its window: run lock-rollout --resume between ${NAS_WINDOW%-*} and ${NAS_WINDOW#*-}" 75; return; }
+    deploy_ring NAS_PROD "${NAS[@]}" || return
+    step nas
+}
+vps_ring() {
+    # the previous ring again, right before: a resume may come hours later (rolled back, suspect, reverted meanwhile)
+    local ph; ph=$(ring_state NAS_PROD)
+    ring_ok "$ph" || { ring_stop NAS_PROD "$ph"; return; }
+    deploy_ring VPS_PROD "${VPS[@]}" || return
+    step vps
+}
+run_steps() {
+    while :; do
+        case "${S[step]}" in
+            lock) put_lock || return; step candidate || return ;;
+            candidate) desk_deploy || return ;;
+            desk) confirm || return ;;
+            confirmed) push_lock || return ;;
+            pushed) farm_wait || return ;;
+            farm) nas_ring || return ;;
+            nas) vps_ring || return ;;
+            vps) break ;;
+            *) stop "unknown step '${S[step]}' in $STATE"; return ;;
+        esac
+    done
+    say "DONE: lock ${S[candidate_sha]:0:8} runs on DESK, NAS_PROD and VPS_PROD (deployed). The second passes confirm in ~4 h (NAS only 16:30-22:30); the record closes then."
+    rm -f "$STATE" "$CLOCK" "$SD/request"
+    return 0
+}
+show_status() {
+    [ -f "$STATE" ] || { echo "no rollout in progress"; return 0; }
+    echo "lock ${S[candidate_sha]:0:8} (candidate ${S[cand_id]}, base ${S[base_rev]:0:8}, previous ${S[prev_sha]:0:8}), finished step '${S[step]}', next: $(next_of "${S[step]}")"
+    echo "fleet: $(fleet)"
+    echo "record: $(iq 'out="%s %s %s" % ((r.get("lock_sha") or "-")[:8], r.get("state"), " ".join("%s=%s" % (p,(v or {}).get("phase")) for p,v in sorted(rings.items())))')"
+}
+do_abort() {
+    [ -f "$STATE" ] || { echo "no rollout in progress"; return 0; }
+    case "${S[step]}" in
+        lock|candidate|desk|confirmed)
+            if [ "$(wlock)" = "${S[candidate_sha]}" ] && [ "$(idxlock)" = "$(headlock)" ]; then
+                g restore --source=HEAD --worktree -- flake.lock && say "flake.lock back to HEAD's (${S[prev_sha]:0:8})"
+            else say "flake.lock here is not the candidate (or is staged): left as it is"; fi
+            [ -n "${S[desk_started]:-}" ] && say "DESK still RUNS the candidate until its next deploy (waybar click / install.sh)" ;;
+        *) say "$(fleet) Only this run's state is dropped." ;;
+    esac
+    rm -f "$STATE" "$CLOCK" "$SD/request"; say "rollout state removed"
+}
+
+main "$@"; exit $?

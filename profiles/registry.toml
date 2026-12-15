@@ -1,0 +1,106 @@
+# Profile Registry
+# This file contains metadata about available profiles.
+# All profiles are defined in the unified flake.nix.
+# Used for documentation and reference purposes.
+
+[profiles.DESK]
+config_file = "profiles/DESK-config.nix"
+profile_dir = "personal"
+hostname = "nixosaku"
+description = "Primary desktop (AMD GPU, gaming, development, AI)"
+
+[profiles.DESK_AGA]
+config_file = "profiles/DESK_AGA-config.nix"
+profile_dir = "personal"
+hostname = "nixosaga"
+description = "Secondary desktop (simplified, limited gaming)"
+
+[profiles.DESK_VMDESK]
+config_file = "profiles/DESK_VMDESK-config.nix"
+profile_dir = "personal"
+hostname = "nixosdesk"
+description = "VM desktop (development, Sway + Plasma6)"
+
+[profiles.LAPTOP_L15]
+config_file = "profiles/LAPTOP_L15-config.nix"
+profile_dir = "personal"
+hostname = "nixolaptopaku"
+description = "Intel laptop with development tools"
+
+[profiles.LAPTOP_X13]
+config_file = "profiles/LAPTOP_X13-config.nix"
+profile_dir = "personal"
+hostname = "nixosx13aku"
+description = "AMD laptop with development tools (replaces L15)"
+
+[profiles.LAPTOP_AGA]
+config_file = "profiles/LAPTOP_AGA-config.nix"
+profile_dir = "personal"
+hostname = "nixosaga"
+description = "Minimal laptop with basic tools"
+
+[profiles.LAPTOP_YOGAAKU]
+config_file = "profiles/LAPTOP_YOGAAKU-config.nix"
+profile_dir = "personal"
+hostname = "yogaaku"
+description = "Older laptop, reduced features"
+
+[profiles.LXC_HOME]
+config_file = "profiles/LXC_HOME-config.nix"
+profile_dir = "homelab"
+hostname = "nixosLabaku"
+description = "LXC container - homelab services"
+
+[profiles.LXC_proxy]
+config_file = "profiles/LXC_proxy-config.nix"
+profile_dir = "homelab"
+hostname = "proxy"
+description = "LXC container - reverse proxy"
+
+[profiles.LXC_plane]
+config_file = "profiles/LXC_plane-config.nix"
+profile_dir = "homelab"
+hostname = "plane"
+description = "LXC container - Plane project management"
+
+[profiles.LXC_mailer]
+config_file = "profiles/LXC_mailer-config.nix"
+profile_dir = "homelab"
+hostname = "mailer"
+description = "LXC container - mail and monitoring"
+
+[profiles.LXC_liftcraftTEST]
+config_file = "profiles/LXC_liftcraftTEST-config.nix"
+profile_dir = "homelab"
+hostname = "liftcraft-test"
+description = "LXC container - LiftCraft test environment"
+
+[profiles.LXC_portfolioprod]
+config_file = "profiles/LXC_portfolioprod-config.nix"
+profile_dir = "homelab"
+hostname = "portfolio-prod"
+description = "LXC container - portfolio production"
+
+[profiles.LXC_database]
+config_file = "profiles/LXC_database-config.nix"
+profile_dir = "homelab"
+hostname = "database"
+description = "LXC container - PostgreSQL and Redis"
+
+[profiles.LXC_tailscale]
+config_file = "profiles/LXC_tailscale-config.nix"
+profile_dir = "homelab"
+hostname = "tailscale"
+description = "LXC container - Tailscale subnet router"
+
+[profiles.LXC_monitoring]
+config_file = "profiles/LXC_monitoring-config.nix"
+profile_dir = "homelab"
+hostname = "monitoring"
+description = "LXC container - Grafana and Prometheus"
+
+[profiles.LXC_matrix]
+config_file = "profiles/LXC_matrix-config.nix"
+profile_dir = "homelab"
+hostname = "matrix"
+description = "LXC container - Matrix Synapse and Element"

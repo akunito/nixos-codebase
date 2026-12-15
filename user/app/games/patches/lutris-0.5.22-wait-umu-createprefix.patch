@@ -1,0 +1,53 @@
+diff -ru a/lutris/monitored_command.py b/lutris/monitored_command.py
+--- a/lutris/monitored_command.py	2026-11-29 18:24:51.048115096 +0100
++++ b/lutris/monitored_command.py	2026-11-29 18:25:02.649586416 +0100
+@@ -89,6 +89,17 @@
+     def stdout(self):
+         return self._stdout.getvalue()
+ 
++    @property
++    def game_process_has_exited(self) -> bool:
++        """Backport of lutris ef50832dc5: is_running only flips once the GLib main loop has run on_stop(),
++        so check the process itself (WNOWAIT leaves it unreaped for GLib/on_stop())."""
++        if not self.game_process or self.game_process.returncode is not None:
++            return True
++        try:
++            return os.waitid(os.P_PID, self.game_process.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
++        except ChildProcessError:
++            return True
++
+     def get_wrapper_command(self) -> List[str]:
+         """Return launch arguments for the wrapper script"""
+         wrapper_command = (
+diff -ru a/lutris/runners/commands/wine.py b/lutris/runners/commands/wine.py
+--- a/lutris/runners/commands/wine.py	2026-11-29 18:24:51.053258858 +0100
++++ b/lutris/runners/commands/wine.py	2026-11-29 18:25:02.649757526 +0100
+@@ -166,14 +166,23 @@
+ 
+     for loop_index in range(1000):
+         time.sleep(0.5)
+-        if (
++        # Checked before the files, so a umu that exits in between can't pass for a crash.
++        umu_exited = bool(umu_command and umu_command.game_process_has_exited)
++        prefix_created = (
+             system.path_exists(os.path.join(prefix, "user.reg"))
+             and system.path_exists(os.path.join(prefix, "userdef.reg"))
+             and system.path_exists(os.path.join(prefix, "system.reg"))
+-        ):
+-            break
+-        # Check if umu crashed before prefix was created
+-        if umu_command and not umu_command.is_running:
++        )
++        # Backport of lutris ef50832dc5 (#6892): umu writes the .reg files ~2 s before it exits. A game started
++        # then runs a second wineserver on the same prefix (each umu-run container has its own /tmp), the first
++        # one's exit unlinks the shared /dev/shm fsync file, and the game dies: "err:fsync:fsync_init Failed to
++        # open fsync shared memory file", "Failed to create process ... 731" (measured DESK_A 2026-11-29, AINF-623).
++        if not umu_command:
++            if prefix_created:
++                break
++        elif umu_exited:
++            if prefix_created:
++                break
+             logger.error("Umu exited unexpectedly during prefix creation (return code: %s)", umu_command.return_code)
+             return
+         if loop_index == 60:

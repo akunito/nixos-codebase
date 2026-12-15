@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "plane": {
+      "type": "stdio",
+      "command": "${HOME}/.nix-profile/bin/claude-mcp",
+      "args": [
+        "plane"
+      ]
+    },
+    "browser": {
+      "type": "stdio",
+      "command": "${HOME}/.nix-profile/bin/claude",
+      "args": [
+        "--claude-in-chrome-mcp"
+      ]
+    },
+    "babybuddy": {
+      "type": "stdio",
+      "command": "${HOME}/.nix-profile/bin/claude-mcp",
+      "args": [
+        "babybuddy"
+      ]
+    }
+  }
+}

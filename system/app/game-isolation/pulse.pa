@@ -1,0 +1,6 @@
+# games-pulse (AINF-709): the games uid's only audio path. Runs as akunito inside bwrap (no network, only these two
+# sockets). One tunnel sink into akunito's pipewire-pulse; no devices, no sources but the tunnel's own monitor, module
+# loading disabled on the command line. Measured 2026-12-14: a raw-protocol client sees only games_out, cannot record
+# the mic, cannot kill/move akunito's streams (NOENTITY); pipewire-pulse quirks were bypassable, hence this design.
+load-module module-native-protocol-unix socket=/run/games-bridge/pulse/native auth-anonymous=1
+load-module module-tunnel-sink server=unix:/run/upstream-pulse/native sink_name=games_out sink_properties=device.description=games-out latency_msec=20

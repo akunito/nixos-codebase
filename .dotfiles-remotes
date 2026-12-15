@@ -1,0 +1,7 @@
+# Remotes of this checkout, aligned by install.sh (align_remotes) on every deploy — AINF-505 phase 0.
+# origin = Gitea on VPS_PROD (branch protection: only akunito pushes freely, the nix-farm bot only flake.lock).
+# github = read-only push mirror kept by Gitea (sync on push + hourly); emergency source when Gitea is down.
+# Rollback = commit this file with origin pointing at GitHub again; every node realigns on its next deploy.
+origin=ssh://git@gitea.local.akunito.com:2223/akunito/my_nixos.git
+github=git@github.com:akunito/my_nixos.git
+github_push=no_push

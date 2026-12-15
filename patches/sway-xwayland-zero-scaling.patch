@@ -1,0 +1,815 @@
+diff -ruN sway/include/sway/commands.h sway-p/include/sway/commands.h
+--- a/include/sway/commands.h	2026-10-23 21:06:18.024717737 +0200
++++ b/include/sway/commands.h	2026-10-23 21:06:48.367795696 +0200
+@@ -201,6 +201,8 @@
+ sway_cmd cmd_workspace_layout;
+ sway_cmd cmd_ws_auto_back_and_forth;
+ sway_cmd cmd_xwayland;
++sway_cmd cmd_xwayland_dpi;
++sway_cmd cmd_xwayland_zero_scaling;
+ 
+ sway_cmd bar_cmd_bindcode;
+ sway_cmd bar_cmd_binding_mode_indicator;
+diff -ruN sway/include/sway/config.h sway-p/include/sway/config.h
+--- a/include/sway/config.h	2026-10-23 21:06:18.024717737 +0200
++++ b/include/sway/config.h	2026-10-23 21:06:48.368160908 +0200
+@@ -528,6 +528,11 @@
+ 	enum sway_fowa focus_on_window_activation;
+ 	enum sway_popup_during_fullscreen popup_during_fullscreen;
+ 	enum xwayland_mode xwayland;
++	// X11 clients get a physical-pixel screen and are drawn 1:1 (no upscale)
++	bool xwayland_zero_scaling;
++	// Xft.dpi written to the X root RESOURCE_MANAGER on every Xwayland start
++	// (lazy Xwayland dies 10 s after its last client and loses it); 0 = off
++	int xwayland_dpi;
+ 
+ 	// swaybg
+ 	char *swaybg_command;
+diff -ruN sway/include/sway/desktop/transaction.h sway-p/include/sway/desktop/transaction.h
+--- a/include/sway/desktop/transaction.h	2026-10-23 21:06:18.024827902 +0200
++++ b/include/sway/desktop/transaction.h	2026-10-23 21:06:48.368418519 +0200
+@@ -56,6 +56,12 @@
+  * A success boolean is returned denoting that this part of the transaction is
+  * ready.
+  */
++/**
++ * Mark the view's pending instruction ready without a geometry check (the
++ * caller matched the client's commit against what it was asked for itself).
++ */
++bool transaction_notify_view_ready_immediately(struct sway_view *view);
++
+ bool transaction_notify_view_ready_by_geometry(struct sway_view *view,
+ 		double x, double y, int width, int height);
+ 
+diff -ruN sway/include/sway/tree/view.h sway-p/include/sway/tree/view.h
+--- a/include/sway/tree/view.h	2026-10-23 21:06:18.025365817 +0200
++++ b/include/sway/tree/view.h	2026-10-23 21:07:18.838326370 +0200
+@@ -152,6 +152,12 @@
+ 
+ 	struct wlr_scene_tree *surface_tree;
+ 
++	// xwayland_zero_scaling: output scale the window is drawn with (0 = unset)
++	// and the last configure sent, in X11 coordinates, to recognise the commit
++	// that fulfils it.
++	double scale;
++	struct wlr_box last_configure;
++
+ 	struct wlr_scene_surface *image_capture_scene_surface;
+ 
+ 	struct wl_listener commit;
+@@ -322,6 +328,9 @@
+ void view_update_size(struct sway_view *view);
+ void view_center_and_clip_surface(struct sway_view *view);
+ 
++// Surface pixels per layout unit: 1 unless xwayland_zero_scaling applies.
++double view_surface_scale(struct sway_view *view);
++
+ struct sway_view *view_from_wlr_xdg_surface(
+ 	struct wlr_xdg_surface *xdg_surface);
+ #if WLR_HAS_XWAYLAND
+diff -ruN sway/include/sway/xwayland.h sway-p/include/sway/xwayland.h
+--- a/include/sway/xwayland.h	2026-10-23 21:06:18.025365817 +0200
++++ b/include/sway/xwayland.h	2026-10-23 21:06:48.368790363 +0200
+@@ -3,6 +3,9 @@
+ 
+ #include <wlr/xwayland.h>
+ #include <xcb/xproto.h>
++#include <wlr/util/box.h>
++
++struct sway_view;
+ 
+ enum atom_name {
+ 	NET_WM_WINDOW_TYPE_NORMAL,
+@@ -28,4 +31,30 @@
+ 
+ void handle_xwayland_ready(struct wl_listener *listener, void *data);
+ 
++/*
++ * xwayland_zero_scaling: X11 lives in its own coordinate space where every
++ * output is its physical size, placed at ((layout position - layout top-left)
++ * * max output scale), X 0,0 touching an output; outputs do not overlap when
++ * their sizes divide by their scales (see xwayland.c). X11 surfaces are drawn at buffer/scale logical
++ * size, i.e. 1:1 on the screen, instead of being rendered at logical size
++ * and upscaled (the blur every wlroots compositor shows on fractional scale).
++ */
++struct sway_output;
++bool xwayland_zero_scaling_enabled(void);
++double xwayland_output_scale(struct sway_output *output);
++void xwayland_output_xbox(struct sway_output *output, struct wlr_box *box);
++struct sway_output *xwayland_output_at_layout(double lx, double ly);
++struct sway_output *xwayland_output_at_x(int x, int y);
++void xwayland_layout_to_x(struct sway_output *output, double lx, double ly,
++	int *x, int *y);
++void xwayland_x_to_layout(int x, int y, double *lx, double *ly);
++double xwayland_view_surface_scale(struct sway_view *view);
++bool xwayland_view_xbox_changed(struct sway_view *view, double lx, double ly,
++	int width, int height);
++struct wlr_xdg_output_manager_v1;
++struct wlr_output_layout_output;
++bool xwayland_xdg_output_geometry(struct wlr_xdg_output_manager_v1 *manager,
++	struct wl_client *client, struct wlr_output_layout_output *layout_output,
++	struct wlr_box *box);
++
+ #endif
+diff -ruN sway/sway/commands/xwayland_dpi.c sway-p/sway/commands/xwayland_dpi.c
+--- a/sway/commands/xwayland_dpi.c	1970-01-01 01:00:00.000000000 +0100
++++ b/sway/commands/xwayland_dpi.c	2026-10-23 21:06:48.369211490 +0200
+@@ -0,0 +1,26 @@
++#include <stdlib.h>
++#include "sway/config.h"
++#include "log.h"
++#include "sway/commands.h"
++
++struct cmd_results *cmd_xwayland_dpi(int argc, char **argv) {
++	struct cmd_results *error = NULL;
++	if ((error = checkarg(argc, "xwayland_dpi", EXPECTED_EQUAL_TO, 1))) {
++		return error;
++	}
++
++#ifdef WLR_HAS_XWAYLAND
++	char *end;
++	long dpi = strtol(argv[0], &end, 10);
++	if (*end != '\0' || dpi < 0 || dpi > 1000) {
++		return cmd_results_new(CMD_INVALID, "Expected 'xwayland_dpi <0-1000>'");
++	}
++	// Applied on the next Xwayland start (see handle_xwayland_ready).
++	config->xwayland_dpi = (int)dpi;
++#else
++	sway_log(SWAY_INFO, "Ignoring `xwayland_dpi` command, "
++		"sway hasn't been built with Xwayland support");
++#endif
++
++	return cmd_results_new(CMD_SUCCESS, NULL);
++}
+diff -ruN sway/sway/commands/xwayland_zero_scaling.c sway-p/sway/commands/xwayland_zero_scaling.c
+--- a/sway/commands/xwayland_zero_scaling.c	1970-01-01 01:00:00.000000000 +0100
++++ b/sway/commands/xwayland_zero_scaling.c	2026-10-23 21:06:48.369258938 +0200
+@@ -0,0 +1,27 @@
++#include "sway/config.h"
++#include "log.h"
++#include "sway/commands.h"
++#include "util.h"
++
++struct cmd_results *cmd_xwayland_zero_scaling(int argc, char **argv) {
++	struct cmd_results *error = NULL;
++	if ((error = checkarg(argc, "xwayland_zero_scaling", EXPECTED_EQUAL_TO, 1))) {
++		return error;
++	}
++
++#ifdef WLR_HAS_XWAYLAND
++	bool enabled = parse_boolean(argv[0], config->xwayland_zero_scaling);
++	// Changing it live would need every X11 window re-sized and Xwayland's
++	// screen re-announced; config.c keeps the old value on reload.
++	if (config->reloading && config->xwayland_zero_scaling != enabled) {
++		return cmd_results_new(CMD_FAILURE,
++				"xwayland_zero_scaling can only be changed at launch");
++	}
++	config->xwayland_zero_scaling = enabled;
++#else
++	sway_log(SWAY_INFO, "Ignoring `xwayland_zero_scaling` command, "
++		"sway hasn't been built with Xwayland support");
++#endif
++
++	return cmd_results_new(CMD_SUCCESS, NULL);
++}
+diff -ruN sway/sway/commands.c sway-p/sway/commands.c
+--- a/sway/commands.c	2026-10-23 21:06:18.029869193 +0200
++++ b/sway/commands.c	2026-10-23 21:06:48.369153371 +0200
+@@ -108,6 +108,8 @@
+ 	{ "swaynag_command", cmd_swaynag_command },
+ 	{ "workspace_layout", cmd_workspace_layout },
+ 	{ "xwayland", cmd_xwayland },
++	{ "xwayland_dpi", cmd_xwayland_dpi },
++	{ "xwayland_zero_scaling", cmd_xwayland_zero_scaling },
+ };
+ 
+ /* Runtime-only commands. Keep alphabetized */
+diff -ruN sway/sway/config.c sway-p/sway/config.c
+--- a/sway/config.c	2026-10-23 21:06:18.030640206 +0200
++++ b/sway/config.c	2026-10-23 21:06:48.369679323 +0200
+@@ -257,6 +257,8 @@
+ 	config->focus_on_window_activation = FOWA_URGENT;
+ 	config->popup_during_fullscreen = POPUP_SMART;
+ 	config->xwayland = XWAYLAND_MODE_LAZY;
++	config->xwayland_zero_scaling = false;
++	config->xwayland_dpi = 0;
+ 
+ 	config->titlebar_border_thickness = 1;
+ 	config->titlebar_h_padding = 5;
+@@ -480,6 +482,7 @@
+ 		sway_log(SWAY_DEBUG, "xwayland will remain %s",
+ 				old_config->xwayland ? "enabled" : "disabled");
+ 		config->xwayland = old_config->xwayland;
++		config->xwayland_zero_scaling = old_config->xwayland_zero_scaling;
+ 
+ 		// primary_selection can only be enabled/disabled at launch
+ 		sway_log(SWAY_DEBUG, "primary_selection will remain %s",
+diff -ruN sway/sway/desktop/transaction.c sway-p/sway/desktop/transaction.c
+--- a/sway/desktop/transaction.c	2026-10-23 21:06:18.030810835 +0200
++++ b/sway/desktop/transaction.c	2026-10-23 21:06:48.370116790 +0200
+@@ -15,6 +15,9 @@
+ #include "sway/tree/node.h"
+ #include "sway/tree/view.h"
+ #include "sway/tree/workspace.h"
++#if WLR_HAS_XWAYLAND
++#include "sway/xwayland.h"
++#endif
+ #include "list.h"
+ #include "log.h"
+ 
+@@ -799,6 +802,13 @@
+ 	// Xwayland views are position-aware and need to be reconfigured
+ 	// when their position changes.
+ 	if (node->sway_container->view->type == SWAY_VIEW_XWAYLAND) {
++		// xwayland_zero_scaling: the X box decides, not the layout box (see
++		// xwayland_view_xbox_changed).
++		if (xwayland_zero_scaling_enabled()) {
++			return xwayland_view_xbox_changed(node->sway_container->view,
++				istate->content_x, istate->content_y,
++				istate->content_width, istate->content_height);
++		}
+ 		// Sway logical coordinates are doubles, but they get truncated to
+ 		// integers when sent to Xwayland through `xcb_configure_window`.
+ 		// X11 apps will not respond to duplicate configure requests (from their
+@@ -923,6 +923,16 @@
+ 	return false;
+ }
+ 
++bool transaction_notify_view_ready_immediately(struct sway_view *view) {
++	struct sway_transaction_instruction *instruction =
++		view->container->node.instruction;
++	if (instruction != NULL) {
++		set_instruction_ready(instruction);
++		return true;
++	}
++	return false;
++}
++
+ bool transaction_notify_view_ready_by_geometry(struct sway_view *view,
+ 		double x, double y, int width, int height) {
+ 	struct sway_transaction_instruction *instruction =
+diff -ruN sway/sway/desktop/xwayland.c sway-p/sway/desktop/xwayland.c
+--- a/sway/desktop/xwayland.c	2026-10-23 21:06:18.030810835 +0200
++++ b/sway/desktop/xwayland.c	2026-10-23 21:06:48.370630499 +0200
+@@ -1,4 +1,5 @@
+ #include <float.h>
++#include <math.h>
+ #include <stdbool.h>
+ #include <stdlib.h>
+ #include <wayland-server-core.h>
+@@ -17,7 +18,9 @@
+ #include "sway/scene_descriptor.h"
+ #include "sway/tree/arrange.h"
+ #include "sway/tree/container.h"
++#include "sway/tree/root.h"
+ #include "sway/server.h"
++#include "sway/xwayland.h"
+ #include "sway/tree/view.h"
+ #include "sway/tree/workspace.h"
+ 
+@@ -35,6 +38,248 @@
+ 	[NET_WM_STATE_MODAL] = "_NET_WM_STATE_MODAL",
+ };
+ 
++// --- xwayland_zero_scaling -------------------------------------------------
++// X11 coordinate space: every output is its physical (transformed) size at
++// ((layout position - layout origin) * S), S = largest scale of any enabled
++// output, origin = top-left corner of the whole layout, so X 0,0 always touches
++// an output. Wine reads the monitors fine but assumes the X root origin is the
++// corner of their bounding box (measured on DESK 2026-11-23: Wine virtual
++// screen 0,-912 5280x3072, primary at 0,0; with X origin = layout*S every Wine
++// coordinate was off by (3155,1179) and unmanaged popups landed on no output,
++// SWAY-20). Scaling all positions by one factor keeps the outputs disjoint
++// when each output's size divides by its scale (wlroots truncates the logical
++// size, so e.g. 1366 px at 1.5 can overlap its neighbour by 1 px; an output's physical
++// extent never exceeds its logical extent * S); an output with a smaller
++// scale just leaves dead X11 space on its right/bottom.
++
++bool xwayland_zero_scaling_enabled(void) {
++	return config->xwayland_zero_scaling;
++}
++
++// Over the layout's outputs, not root->outputs: on enable sway adds the output
++// to the layout (whose change event re-sends xdg-output to Xwayland) BEFORE
++// output_enable puts it in root->outputs, so a new highest scale was missed.
++static double max_output_scale(void) {
++	double max = 1.0;
++	struct wlr_output_layout_output *lo;
++	wl_list_for_each(lo, &root->output_layout->outputs, link) {
++		if (lo->output->scale > max) {
++			max = lo->output->scale;
++		}
++	}
++	return max;
++}
++
++double xwayland_output_scale(struct sway_output *output) {
++	if (!config->xwayland_zero_scaling || !output || !output->wlr_output) {
++		return 1.0;
++	}
++	return output->wlr_output->scale;
++}
++
++void xwayland_output_xbox(struct sway_output *output, struct wlr_box *box) {
++	struct wlr_box lbox;
++	wlr_output_layout_get_box(root->output_layout, output->wlr_output, &lbox);
++	if (!config->xwayland_zero_scaling) {
++		*box = lbox;
++		return;
++	}
++	double s = max_output_scale();
++	struct wlr_box ext;
++	wlr_output_layout_get_box(root->output_layout, NULL, &ext);
++	box->x = (int)round((lbox.x - ext.x) * s);
++	box->y = (int)round((lbox.y - ext.y) * s);
++	wlr_output_transformed_resolution(output->wlr_output,
++		&box->width, &box->height);
++}
++
++struct sway_output *xwayland_output_at_layout(double lx, double ly) {
++	struct wlr_output *wlr_output =
++		wlr_output_layout_output_at(root->output_layout, lx, ly);
++	if (!wlr_output) {
++		double cx, cy;
++		wlr_output_layout_closest_point(root->output_layout, NULL, lx, ly,
++			&cx, &cy);
++		wlr_output = wlr_output_layout_output_at(root->output_layout, cx, cy);
++	}
++	return wlr_output ? wlr_output->data : NULL;
++}
++
++static double box_distance_sq(struct wlr_box *box, double x, double y) {
++	double dx = x < box->x ? box->x - x :
++		(x >= box->x + box->width ? x - (box->x + box->width - 1) : 0);
++	double dy = y < box->y ? box->y - y :
++		(y >= box->y + box->height ? y - (box->y + box->height - 1) : 0);
++	return dx * dx + dy * dy;
++}
++
++struct sway_output *xwayland_output_at_x(int x, int y) {
++	struct sway_output *best = NULL;
++	double best_dist = 0;
++	for (int i = 0; i < root->outputs->length; ++i) {
++		struct sway_output *output = root->outputs->items[i];
++		struct wlr_box box;
++		xwayland_output_xbox(output, &box);
++		double dist = box_distance_sq(&box, x, y);
++		if (!best || dist < best_dist) {
++			best = output;
++			best_dist = dist;
++		}
++		if (dist == 0) {
++			break;
++		}
++	}
++	return best;
++}
++
++void xwayland_layout_to_x(struct sway_output *output, double lx, double ly,
++		int *x, int *y) {
++	if (!config->xwayland_zero_scaling || !output) {
++		*x = (int)round(lx);
++		*y = (int)round(ly);
++		return;
++	}
++	struct wlr_box lbox, xbox;
++	wlr_output_layout_get_box(root->output_layout, output->wlr_output, &lbox);
++	xwayland_output_xbox(output, &xbox);
++	double scale = output->wlr_output->scale;
++	*x = xbox.x + (int)round((lx - lbox.x) * scale);
++	*y = xbox.y + (int)round((ly - lbox.y) * scale);
++}
++
++// The X box configure() sends for a layout content box, and the scale the
++// surface is drawn at there.
++static struct wlr_box xwayland_xbox_for(double lx, double ly, int width,
++		int height, double *scale) {
++	struct sway_output *output = xwayland_output_at_layout(
++		lx + width / 2.0, ly + height / 2.0);
++	*scale = xwayland_output_scale(output);
++	struct wlr_box box = {
++		.width = (int)round(width * *scale),
++		.height = (int)round(height * *scale),
++	};
++	xwayland_layout_to_x(output, lx, ly, &box.x, &box.y);
++	return box;
++}
++
++// Whether configuring the view for this layout box would send X geometry or a
++// scale different from the last configure. A layout change can move every X
++// position (new top-left or max scale) or an output's scale while the view's
++// layout box stays the same, and an unchanged X box must not be re-sent: the
++// client does not answer a duplicate configure and the transaction waits for
++// its timeout.
++bool xwayland_view_xbox_changed(struct sway_view *view, double lx, double ly,
++		int width, int height) {
++	struct sway_xwayland_view *xwayland_view = (struct sway_xwayland_view *)view;
++	double scale;
++	struct wlr_box box = xwayland_xbox_for(lx, ly, width, height, &scale);
++	return !wlr_box_equal(&box, &xwayland_view->last_configure) ||
++		scale != xwayland_view->scale;
++}
++
++void xwayland_x_to_layout(int x, int y, double *lx, double *ly) {
++	struct sway_output *output = config->xwayland_zero_scaling ?
++		xwayland_output_at_x(x, y) : NULL;
++	if (!output) {
++		*lx = x;
++		*ly = y;
++		return;
++	}
++	struct wlr_box lbox, xbox;
++	wlr_output_layout_get_box(root->output_layout, output->wlr_output, &lbox);
++	xwayland_output_xbox(output, &xbox);
++	double scale = output->wlr_output->scale;
++	*lx = lbox.x + (x - xbox.x) / scale;
++	*ly = lbox.y + (y - xbox.y) / scale;
++}
++
++bool xwayland_xdg_output_geometry(struct wlr_xdg_output_manager_v1 *manager,
++		struct wl_client *client, struct wlr_output_layout_output *layout_output,
++		struct wlr_box *box) {
++	if (!config->xwayland_zero_scaling) {
++		return false;
++	}
++	struct wlr_xwayland *xwayland = server.xwayland.wlr_xwayland;
++	if (!xwayland || !xwayland->server || client != xwayland->server->client) {
++		return false;
++	}
++	struct sway_output *output = layout_output->output->data;
++	if (!output) {
++		return false;
++	}
++	xwayland_output_xbox(output, box);
++	return true;
++}
++
++// Output a view is (going to be) drawn on: the one under the centre of its
++// pending content box, else its workspace's output, else the focused one.
++static struct sway_output *view_output(struct sway_view *view) {
++	struct sway_container *con = view->container;
++	if (con) {
++		struct sway_container_state *st = &con->pending;
++		if (st->content_width > 0 && st->content_height > 0) {
++			struct sway_output *output = xwayland_output_at_layout(
++				st->content_x + st->content_width / 2.0,
++				st->content_y + st->content_height / 2.0);
++			if (output) {
++				return output;
++			}
++		}
++		if (st->workspace && st->workspace->output) {
++			return st->workspace->output;
++		}
++	}
++	struct sway_seat *seat = input_manager_current_seat();
++	struct sway_workspace *ws = seat_get_focused_workspace(seat);
++	return ws ? ws->output : NULL;
++}
++
++double xwayland_view_surface_scale(struct sway_view *view) {
++	if (!config->xwayland_zero_scaling) {
++		return 1.0;
++	}
++	struct sway_xwayland_view *xwayland_view = (struct sway_xwayland_view *)view;
++	if (xwayland_view->scale > 0) {
++		return xwayland_view->scale;
++	}
++	return xwayland_output_scale(view_output(view));
++}
++
++// Apply the scale to the scene surface of the view's wl_surface (the direct
++// buffer child of the subsurface tree; X11 has no subsurfaces).
++static void xwayland_view_set_scale(struct sway_xwayland_view *xwayland_view,
++		double scale) {
++	xwayland_view->scale = scale;
++	if (!xwayland_view->surface_tree) {
++		return;
++	}
++	struct wlr_scene_node *node;
++	wl_list_for_each(node, &xwayland_view->surface_tree->children, link) {
++		if (node->type != WLR_SCENE_NODE_BUFFER) {
++			continue;
++		}
++		struct wlr_scene_surface *scene_surface =
++			wlr_scene_surface_try_from_buffer(wlr_scene_buffer_from_node(node));
++		if (scene_surface &&
++				scene_surface->surface == xwayland_view->view.surface) {
++			wlr_scene_surface_set_scale_override(scene_surface, scale);
++		}
++	}
++}
++
++static void unmanaged_apply_zero_scaling(struct sway_xwayland_unmanaged *surface) {
++	struct wlr_xwayland_surface *xsurface = surface->wlr_xwayland_surface;
++	double lx, ly;
++	xwayland_x_to_layout(xsurface->x, xsurface->y, &lx, &ly);
++	wlr_scene_node_set_position(&surface->surface_scene->buffer->node,
++		(int)round(lx), (int)round(ly));
++	if (config->xwayland_zero_scaling) {
++		wlr_scene_surface_set_scale_override(surface->surface_scene,
++			xwayland_output_scale(xwayland_output_at_x(xsurface->x, xsurface->y)));
++	}
++}
++// ---------------------------------------------------------------------------
++
+ static void unmanaged_handle_request_configure(struct wl_listener *listener,
+ 		void *data) {
+ 	struct sway_xwayland_unmanaged *surface =
+@@ -48,9 +251,7 @@
+ static void unmanaged_handle_set_geometry(struct wl_listener *listener, void *data) {
+ 	struct sway_xwayland_unmanaged *surface =
+ 		wl_container_of(listener, surface, set_geometry);
+-	struct wlr_xwayland_surface *xsurface = surface->wlr_xwayland_surface;
+-
+-	wlr_scene_node_set_position(&surface->surface_scene->buffer->node, xsurface->x, xsurface->y);
++	unmanaged_apply_zero_scaling(surface);
+ }
+ 
+ static void unmanaged_handle_map(struct wl_listener *listener, void *data) {
+@@ -64,8 +265,7 @@
+ 	if (surface->surface_scene) {
+ 		scene_descriptor_assign(&surface->surface_scene->buffer->node,
+ 			SWAY_SCENE_DESC_XWAYLAND_UNMANAGED, surface);
+-		wlr_scene_node_set_position(&surface->surface_scene->buffer->node,
+-			xsurface->x, xsurface->y);
++		unmanaged_apply_zero_scaling(surface);
+ 
+ 		wl_signal_add(&xsurface->events.set_geometry, &surface->set_geometry);
+ 		surface->set_geometry.notify = unmanaged_handle_set_geometry;
+@@ -272,7 +472,18 @@
+ 	}
+ 	struct wlr_xwayland_surface *xsurface = view->wlr_xwayland_surface;
+ 
+-	wlr_xwayland_surface_configure(xsurface, lx, ly, width, height);
++	int x = (int)round(lx), y = (int)round(ly), w = width, h = height;
++	if (config->xwayland_zero_scaling) {
++		double scale;
++		struct wlr_box box = xwayland_xbox_for(lx, ly, width, height, &scale);
++		x = box.x;
++		y = box.y;
++		w = box.width;
++		h = box.height;
++		xwayland_view_set_scale(xwayland_view, scale);
++	}
++	xwayland_view->last_configure = (struct wlr_box){ x, y, w, h };
++	wlr_xwayland_surface_configure(xsurface, x, y, w, h);
+ 
+ 	// xwayland doesn't give us a serial for the configure
+ 	return 0;
+@@ -392,10 +603,11 @@
+ 		return;
+ 	}
+ 
+-	*min_width = size_hints->min_width > 0 ? size_hints->min_width : DBL_MIN;
+-	*max_width = size_hints->max_width > 0 ? size_hints->max_width : DBL_MAX;
+-	*min_height = size_hints->min_height > 0 ? size_hints->min_height : DBL_MIN;
+-	*max_height = size_hints->max_height > 0 ? size_hints->max_height : DBL_MAX;
++	double scale = xwayland_view_surface_scale(view);
++	*min_width = size_hints->min_width > 0 ? size_hints->min_width / scale : DBL_MIN;
++	*max_width = size_hints->max_width > 0 ? size_hints->max_width / scale : DBL_MAX;
++	*min_height = size_hints->min_height > 0 ? size_hints->min_height / scale : DBL_MIN;
++	*max_height = size_hints->max_height > 0 ? size_hints->max_height / scale : DBL_MAX;
+ }
+ 
+ static const struct sway_view_impl view_impl = {
+@@ -419,9 +631,10 @@
+ 	struct wlr_xwayland_surface *xsurface = view->wlr_xwayland_surface;
+ 	struct wlr_surface_state *state = &xsurface->surface->current;
+ 
++	double scale = xwayland_view_surface_scale(view);
+ 	struct wlr_box new_geo = {0};
+-	new_geo.width = state->width;
+-	new_geo.height = state->height;
++	new_geo.width = (int)round(state->width / scale);
++	new_geo.height = (int)round(state->height / scale);
+ 
+ 	bool new_size = new_geo.width != view->geometry.width ||
+ 			new_geo.height != view->geometry.height;
+@@ -440,8 +653,17 @@
+ 	}
+ 
+ 	if (view->container->node.instruction) {
+-		bool successful = transaction_notify_view_ready_by_geometry(view,
+-				xsurface->x, xsurface->y, state->width, state->height);
++		bool successful;
++		if (config->xwayland_zero_scaling) {
++			// Compare in X11 units against what configure() asked for
++			struct wlr_box *want = &xwayland_view->last_configure;
++			successful = xsurface->x == want->x && xsurface->y == want->y &&
++				state->width == want->width && state->height == want->height &&
++				transaction_notify_view_ready_immediately(view);
++		} else {
++			successful = transaction_notify_view_ready_by_geometry(view,
++					xsurface->x, xsurface->y, state->width, state->height);
++		}
+ 
+ 		// If we saved the view and this commit isn't what we're looking for
+ 		// that means the user will never actually see the buffers submitted to
+@@ -504,6 +726,7 @@
+ 		wlr_scene_node_destroy(&xwayland_view->surface_tree->node);
+ 		xwayland_view->surface_tree = NULL;
+ 	}
++	xwayland_view->scale = 0;
+ 
+ 	view_unmap(view);
+ }
+@@ -520,8 +743,15 @@
+ 	struct sway_view *view = &xwayland_view->view;
+ 	struct wlr_xwayland_surface *xsurface = view->wlr_xwayland_surface;
+ 
+-	view->natural_width = xsurface->width;
+-	view->natural_height = xsurface->height;
++	double scale = 1.0;
++	if (config->xwayland_zero_scaling) {
++		// Where the window asked to be, in X11 space, decides the scale its
++		// natural size is expressed in.
++		scale = xwayland_output_scale(
++			xwayland_output_at_x(xsurface->x, xsurface->y));
++	}
++	view->natural_width = (int)round(xsurface->width / scale);
++	view->natural_height = (int)round(xsurface->height / scale);
+ 
+ 	// Wire up the commit listener here, because xwayland map/unmap can change
+ 	// the underlying wlr_surface
+@@ -543,6 +773,12 @@
+ 	xwayland_view->image_capture_scene_surface =
+ 		wlr_scene_surface_create(&xwayland_view->view.image_capture_scene->tree, xsurface->surface);
+ 
++	if (config->xwayland_zero_scaling) {
++		// Draw at the right size from the first frame; configure() refines it
++		xwayland_view_set_scale(xwayland_view,
++			xwayland_output_scale(view_output(view)));
++	}
++
+ 	transaction_commit_dirty();
+ }
+ 
+@@ -588,8 +824,9 @@
+ 	}
+ 	if (container_is_floating(view->container)) {
+ 		// Respect minimum and maximum sizes
+-		view->natural_width = ev->width;
+-		view->natural_height = ev->height;
++		double scale = xwayland_view_surface_scale(view);
++		view->natural_width = (int)round(ev->width / scale);
++		view->natural_height = (int)round(ev->height / scale);
+ 		container_floating_resize_and_center(view->container);
+ 
+ 		configure(view, view->container->pending.content_x,
+@@ -902,6 +1139,22 @@
+ 		return;
+ 	}
+ 
++	if (config->xwayland_dpi > 0) {
++		// Done before the atom round trips: the client that woke a lazy Xwayland
++		// is racing us and reads RESOURCE_MANAGER in XOpenDisplay.
++		// Appended, not replaced: Xrm keeps the last definition of a key, so a
++		// client that already merged resources is not wiped and ours wins.
++		char res[32];
++		int len = snprintf(res, sizeof(res), "Xft.dpi:\t%d\n", config->xwayland_dpi);
++		xcb_screen_t *screen = xcb_setup_roots_iterator(xcb_get_setup(xcb_conn)).data;
++		if (screen != NULL && len > 0) {
++			xcb_change_property(xcb_conn, XCB_PROP_MODE_APPEND, screen->root,
++				XCB_ATOM_RESOURCE_MANAGER, XCB_ATOM_STRING, 8, len, res);
++			xcb_flush(xcb_conn);
++			sway_log(SWAY_DEBUG, "Set Xft.dpi %d on the X root window", config->xwayland_dpi);
++		}
++	}
++
+ 	xcb_intern_atom_cookie_t cookies[ATOM_LAST];
+ 	for (size_t i = 0; i < ATOM_LAST; i++) {
+ 		cookies[i] =
+diff -ruN sway/sway/input/cursor.c sway-p/sway/input/cursor.c
+--- a/sway/input/cursor.c	2026-10-23 21:06:18.031010879 +0200
++++ b/sway/input/cursor.c	2026-10-23 21:06:48.371295221 +0200
+@@ -306,14 +306,19 @@
+ 			return;
+ 		}
+ 
++		// sx/sy and the region are in surface units; dx/dy in layout units
++		struct sway_view *view = view_from_wlr_surface(surface);
++		double scale = view ? view_surface_scale(view) : 1.0;
++
+ 		double sx_confined, sy_confined;
+-		if (!wlr_region_confine(&cursor->confine, sx, sy, sx + dx, sy + dy,
++		if (!wlr_region_confine(&cursor->confine, sx, sy,
++				sx + dx * scale, sy + dy * scale,
+ 				&sx_confined, &sy_confined)) {
+ 			return;
+ 		}
+ 
+-		dx = sx_confined - sx;
+-		dy = sy_confined - sy;
++		dx = (sx_confined - sx) / scale;
++		dy = (sy_confined - sy) / scale;
+ 	}
+ 
+ 	wlr_cursor_move(cursor->cursor, device, dx, dy);
+@@ -818,9 +823,12 @@
+ 		cursor->active_confine_requires_warp = false;
+ 
+ 		struct sway_container *con = view->container;
++		double scale = view_surface_scale(view);
+ 
+-		double sx = cursor->cursor->x - con->pending.content_x + view->geometry.x;
+-		double sy = cursor->cursor->y - con->pending.content_y + view->geometry.y;
++		double sx = (cursor->cursor->x - con->pending.content_x) * scale +
++			view->geometry.x;
++		double sy = (cursor->cursor->y - con->pending.content_y) * scale +
++			view->geometry.y;
+ 
+ 		if (!pixman_region32_contains_point(region,
+ 				floor(sx), floor(sy), NULL)) {
+@@ -831,8 +839,8 @@
+ 				double sy = (boxes[0].y1 + boxes[0].y2) / 2.;
+ 
+ 				wlr_cursor_warp_closest(cursor->cursor, NULL,
+-					sx + con->pending.content_x - view->geometry.x,
+-					sy + con->pending.content_y - view->geometry.y);
++					(sx - view->geometry.x) / scale + con->pending.content_x,
++					(sy - view->geometry.y) / scale + con->pending.content_y);
+ 
+ 				cursor_rebase(cursor);
+ 			}
+@@ -1283,9 +1291,10 @@
+ 		}
+ 
+ 		struct sway_container *con = view->container;
++		double scale = view_surface_scale(view);
+ 
+-		double lx = sx + con->pending.content_x - view->geometry.x;
+-		double ly = sy + con->pending.content_y - view->geometry.y;
++		double lx = (sx - view->geometry.x) / scale + con->pending.content_x;
++		double ly = (sy - view->geometry.y) / scale + con->pending.content_y;
+ 
+ 		wlr_cursor_warp(cursor->cursor, NULL, lx, ly);
+ 
+diff -ruN sway/sway/meson.build sway-p/sway/meson.build
+--- a/sway/meson.build	2026-10-23 21:06:18.031010879 +0200
++++ b/sway/meson.build	2026-10-23 21:06:48.371650234 +0200
+@@ -124,6 +124,8 @@
+ 	'commands/workspace_layout.c',
+ 	'commands/ws_auto_back_and_forth.c',
+ 	'commands/xwayland.c',
++	'commands/xwayland_dpi.c',
++	'commands/xwayland_zero_scaling.c',
+ 
+ 	'commands/bar/bind.c',
+ 	'commands/bar/binding_mode_indicator.c',
+diff -ruN sway/sway/server.c sway-p/sway/server.c
+--- a/sway/server.c	2026-10-23 21:06:18.031010879 +0200
++++ b/sway/server.c	2026-10-23 21:06:48.372044169 +0200
+@@ -344,6 +344,9 @@
+ 		sway_log(SWAY_ERROR, "Failed to create XDG output manager");
+ 		return false;
+ 	}
++#if WLR_HAS_XWAYLAND
++	server->xdg_output_manager_v1->client_geometry = xwayland_xdg_output_geometry;
++#endif
+ 
+ 	server->idle_notifier_v1 = wlr_idle_notifier_v1_create(server->wl_display);
+ 	if (!server->idle_notifier_v1) {
+diff -ruN sway/sway/tree/view.c sway-p/sway/tree/view.c
+--- a/sway/tree/view.c	2026-10-23 21:06:18.031681872 +0200
++++ b/sway/tree/view.c	2026-10-23 21:06:48.372624693 +0200
+@@ -34,6 +34,7 @@
+ #include "sway/tree/container.h"
+ #include "sway/tree/view.h"
+ #include "sway/tree/workspace.h"
++#include "sway/xwayland.h"
+ #include "sway/config.h"
+ #include "sway/xdg_decoration.h"
+ #include "stringop.h"
+@@ -1051,17 +1052,29 @@
+ 	if (!wl_list_empty(&con->view->content_tree->children)) {
+ 		struct wlr_box clip = {0};
+ 		if (clip_to_geometry) {
++			// The clip is in surface coordinates: X11 surfaces under
++			// xwayland_zero_scaling are `scale` times the container size.
++			double scale = view_surface_scale(view);
+ 			clip = (struct wlr_box){
+ 				.x = con->view->geometry.x,
+ 				.y = con->view->geometry.y,
+-				.width = con->current.content_width,
+-				.height = con->current.content_height,
++				.width = (int)round(con->current.content_width * scale),
++				.height = (int)round(con->current.content_height * scale),
+ 			};
+ 		}
+ 		wlr_scene_subsurface_tree_set_clip(&con->view->content_tree->node, &clip);
+ 	}
+ }
+ 
++double view_surface_scale(struct sway_view *view) {
++#if WLR_HAS_XWAYLAND
++	if (view->type == SWAY_VIEW_XWAYLAND) {
++		return xwayland_view_surface_scale(view);
++	}
++#endif
++	return 1.0;
++}
++
+ struct sway_view *view_from_wlr_surface(struct wlr_surface *wlr_surface) {
+ 	struct wlr_xdg_surface *xdg_surface;
+ 	if ((xdg_surface = wlr_xdg_surface_try_from_wlr_surface(wlr_surface))) {

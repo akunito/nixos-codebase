@@ -1,0 +1,7 @@
+{
+  "user": [],
+  "system": [
+    "com.github.tchx84.Flatseal",
+    "io.exodus.Exodus"
+  ]
+}

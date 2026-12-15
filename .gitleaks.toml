@@ -1,0 +1,33 @@
+# Gitleaks configuration for dotfiles repo.
+# Allowlists git-crypt encrypted files to prevent false positives
+# from binary blobs that look like high-entropy secrets.
+
+[allowlist]
+  description = "Dotfiles repo allowlist — git-crypt encrypted files"
+  paths = [
+    '''secrets/.*''',
+    '''deploy-servers-private\.conf''',
+    '''docs/akunito/infrastructure/INFRASTRUCTURE_INTERNAL\.md''',
+    '''docs/akunito/infrastructure/services/media-stack\.md''',
+    '''docs/akunito/infrastructure/services/openclaw/finance-system\.md''',
+    '''templates/openclaw/workspace/skills/finance/.*\.md''',
+    '''docs/akunito/infrastructure/truenas-migration-complete\.md''',
+  ]
+  # False positives of the 2026-10-23 full-history scan (41 findings, none real).
+  regexes = [
+    # keybinding fields in sway-apps / AkuWM JSON and their tests ("keys": "super+shift+x")
+    '''(?i)"?\.?(shortcut\.)?keys?"?\s*[:=]{1,2}\s*"[^"]*"''',
+    # the one above never fires on the default regexTarget (= the captured secret, not the line): a key combo
+    # value itself ("Hyper+XF86Launch5" tripped generic-api-key, 2026-12-09)
+    '''(?i)^(hyper|super|mod[1-5]|ctrl|control|alt|shift)(\+[a-z0-9_]+)+$''',
+    # values referenced from the encrypted secrets file, not literals
+    '''=\s*secrets\.[A-Za-z0-9_]+''',
+    # placeholders in docs and commands
+    '''(?i)(ACCESS_TOKEN|ADMIN_TOKEN|NewPassword[0-9!]*|your-[a-z-]+-key|admin:admin|\*\*\*REMOVED\*\*\*)''',
+  ]
+
+# Since 2026-10-23 (AINF-480) the hook feeds gitleaks only the plaintext files, through
+# `git diff --cached --no-textconv | gitleaks stdin`: encrypted files never reach it, so the path
+# list above only matters for manual `gitleaks git` runs. Default rules stay on.
+[extend]
+useDefault = true

@@ -1,0 +1,247 @@
+# VMHOME Profile Configuration
+# Only profile-specific overrides - defaults are in lib/defaults.nix
+
+{
+  # Flag to use rust-overlay
+  useRustOverlay = false;
+
+  systemSettings = {
+    hostname = "nixosLabaku";
+    profile = "homelab";
+    envProfile = "VMHOME"; # Environment profile for Claude Code context awareness
+    installCommand = "$HOME/.dotfiles/install.sh $HOME/.dotfiles VMHOME -s -u";
+    gpuType = "amd";
+    amdLACTdriverEnable = false;
+
+    # Headless profile - disable heavy features
+    fonts = [ ];
+    grafanaEnable = false;
+    gpuMonitoringEnable = false;
+
+    # VM optimization - no i2c modules needed (no physical hardware access)
+    kernelModules = [ ];
+
+    # Security
+    fuseAllowOther = false;
+    pkiCertificates = [ ];
+
+    # Polkit
+    polkitEnable = false;
+
+    # Network - use lightweight systemd-networkd with DHCP
+    useNetworkd = true;
+    networkManager = false;
+    ipAddress = "192.168.8.80";
+    wifiIpAddress = "192.168.8.81";
+    nameServers = [ "192.168.8.1" ];
+    wifiPowerSave = false;
+    resolvedEnable = false; # DHCP provides DNS
+
+    # VM optimizations - disable services not needed in VMs
+    havegedEnable = false; # Redundant on modern kernels (5.4+)
+    fail2banEnable = false; # Behind firewall, nginx in Docker makes fail2ban complex
+
+    # Firewall - unifi controller ports
+    allowedTCPPorts = [
+      443
+      8043 # nginx
+      22000 # syncthing
+      111
+      4000
+      4001
+      4002
+      2049 # NFS server
+      8443
+      8080
+      8843
+      8880
+      6789 # unifi controller
+    ];
+    allowedUDPPorts = [
+      22000
+      21027 # syncthing
+      111
+      4000
+      4001
+      4002 # NFS server
+      3478
+      10001
+      1900
+      5514 # unifi controller
+    ];
+
+    # Drives - VM has drives mounted
+    mount2ndDrives = true;
+    disk1_enabled = true;
+    disk1_name = "/mnt/DATA_4TB";
+    disk1_device = "/dev/disk/by-uuid/0904cd17-7be1-433a-a21b-2c34f969550f";
+    disk1_fsType = "ext4";
+    disk1_options = [
+      "nofail"
+      "x-systemd.device-timeout=5s"
+    ];
+    disk3_enabled = true;
+    disk3_name = "/mnt/NFS_media";
+    disk3_device = "192.168.20.200:/mnt/ssdpool/media";
+    disk3_fsType = "nfs4";
+    disk3_options = [
+      "nofail"
+      "x-systemd.device-timeout=5s"
+    ];
+    # disk4 (emulators) and disk5 (library) removed — datasets no longer exist on TrueNAS,
+    # data lives on VPS (romm-library, calibre-library). See IAKU-247.
+    disk4_enabled = false;
+    disk5_enabled = false;
+
+    # NFS client
+    nfsClientEnable = true;
+    nfsMounts = [
+      {
+        what = "192.168.20.200:/mnt/ssdpool/media";
+        where = "/mnt/NFS_media";
+        type = "nfs";
+        options = "noatime";
+      }
+      # library and emulators NFS mounts removed — datasets no longer exist (IAKU-247)
+    ];
+    nfsAutoMounts = [
+      {
+        where = "/mnt/NFS_media";
+        automountConfig = {
+          TimeoutIdleSec = "600";
+        };
+      }
+      # NFS_library and NFS_emulators automounts removed (IAKU-247)
+    ];
+
+    # SSH
+    authorizedKeys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB4U8/5LIOEY8OtJhIej2dqWvBQeYXIqVQc6/wD/aAon owner@example.com" # Desktop
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAwUXqQXLaKW/WjsZ95fjHKU7sIhNEeqW685TbsrePiK owner@example.com" # Laptop (X13)
+    ];
+
+    # Printer
+    servicePrinting = false;
+    networkPrinters = false;
+
+    # Power management - TLP disabled (hypervisor manages power in VMs)
+    TLP_ENABLE = false;
+    powerManagement_ENABLE = false;
+    power-profiles-daemon_ENABLE = false;
+
+    # System packages
+    systemPackages =
+      pkgs: pkgs-unstable: with pkgs; [
+        # VMHOME-specific packages (headless server)
+        tldr
+        gocryptfs
+        traceroute # Keeping for now (not enabling systemNetworkToolsEnable)
+        iproute2 # Keeping for now (not enabling systemNetworkToolsEnable)
+        rclone
+        btop
+        fzf
+        p7zip
+        zim-tools
+
+        # Note: kitty removed - headless server
+        # Note: atuin removed - handled by sh.nix module
+      ];
+
+    # ============================================================================
+    # SOFTWARE & FEATURE FLAGS - Centralized Control
+    # ============================================================================
+
+    # === Package Modules ===
+    systemBasicToolsEnable = true; # Basic system tools (vim, wget, rsync, cryptsetup, etc.)
+    systemNetworkToolsEnable = false; # Disable advanced networking tools (using minimal tools above)
+
+    # === System Services & Features (ALL DISABLED - Headless Server) ===
+    sambaEnable = false; # Disable Samba file sharing
+    sunshineEnable = false; # Disable Sunshine game streaming
+    wireguardEnable = false; # Disable WireGuard VPN
+    xboxControllerEnable = false; # Disable Xbox controller support
+    appImageEnable = false; # Disable AppImage support
+    starCitizenModules = false; # Disable Star Citizen optimizations
+
+    # Swap file
+    swapFileEnable = true;
+    swapFileSyzeGB = 16; # Reduced from 32GB
+
+    # ============================================================================
+    # AUTO-UPGRADE SETTINGS (Stable Profile - Weekly Saturday 07:05)
+    # ============================================================================
+    autoSystemUpdateEnable = true;
+    autoUserUpdateEnable = true;
+    autoSystemUpdateOnCalendar = "Sat *-*-* 07:05:00";
+    autoUpgradeRestartDocker = true; # Restart docker after rebuild
+    autoUserUpdateBranch = "release-25.11"; # Stable home-manager branch
+
+    systemStable = true; # VMHOME uses stable
+  };
+
+  userSettings = {
+    username = "akunito";
+    name = "akunito";
+    email = "";
+    dotfilesDir = "/home/akunito/.dotfiles";
+    extraGroups = [
+      "networkmanager"
+      "wheel"
+      "nscd"
+      "www-data"
+    ];
+
+    theme = "io";
+    wm = "none"; # Headless server
+    wmEnableHyprland = false;
+
+    gitUser = "akunito";
+    gitEmail = "owner@example.com";
+
+    browser = ""; # No browser - headless
+    defaultRoamDir = "Personal.p";
+    term = ""; # No terminal emulator - headless
+    font = ""; # No fonts - headless
+
+    dockerEnable = true;
+    virtualizationEnable = false;
+    qemuGuestAddition = true; # VM
+
+    # Home packages
+    # Headless server - minimal user packages
+    homePackages =
+      pkgs: pkgs-unstable: with pkgs; [
+        # NOTE: zsh (in system), git (in git.nix) - not duplicated here
+        # Headless server needs no GUI packages
+      ];
+
+    # ============================================================================
+    # SOFTWARE & FEATURE FLAGS (USER) - Centralized Control
+    # ============================================================================
+
+    # === Package Modules (User) - ALL DISABLED (Headless Server) ===
+    userBasicPkgsEnable = false; # Disable user packages (headless server)
+    userAiPkgsEnable = false; # Disable AI & ML packages
+
+    zshinitContent = ''
+      # Keybindings for Home/End/Delete keys
+      bindkey '\e[1~' beginning-of-line     # Home key
+      bindkey '\e[4~' end-of-line           # End key
+      bindkey '\e[3~' delete-char           # Delete key
+
+      PROMPT=" ◉ %U%F{red}%n%f%u@%U%F{red}%m%f%u:%F{yellow}%~%f
+      %F{green}→%f "
+      RPROMPT="%F{red}▂%f%F{yellow}▄%f%F{green}▆%f%F{cyan}█%f%F{blue}▆%f%F{magenta}▄%f%F{white}▂%f"
+      [ $TERM = "dumb" ] && unsetopt zle && PS1='$ '
+    '';
+
+    sshExtraConfig = ''
+      # sshd.nix -> programs.ssh.extraConfig
+      Host github.com
+        HostName github.com
+        User akunito
+        IdentityFile ~/.ssh/id_ed25519 # Generate this key for github if needed
+        AddKeysToAgent yes
+    '';
+  };
+}

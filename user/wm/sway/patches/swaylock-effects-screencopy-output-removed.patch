@@ -1,0 +1,30 @@
+Screencopy is requested for every output as soon as the compositor advertises
+zwlr_screencopy_manager_v1, even with --color and no --screenshots/--fade-in,
+and a pending frame is never destroyed with its surface. When an output goes
+away while the frame is in flight (X13: eDP-1 disabled/enabled at s2idle resume,
+2026-10-21 and 2026-10-22) the `failed` event is delivered to the freed surface
+and swaylock dies with SIGSEGV in handle_screencopy_frame_failed — leaving the
+session UNLOCKED. Only capture when a screenshot is actually needed, and destroy
+a pending frame together with its surface.
+--- a/main.c
++++ b/main.c
+@@ -258,6 +258,9 @@ static void destroy_surface(struct swaylock_surface *surface) {
+ 	destroy_buffer(&surface->buffers[1]);
+ 	destroy_buffer(&surface->indicator_buffers[0]);
+ 	destroy_buffer(&surface->indicator_buffers[1]);
++	if (surface->screencopy_frame != NULL) {
++		zwlr_screencopy_frame_v1_destroy(surface->screencopy_frame);
++	}
+ 	wl_output_destroy(surface->output);
+ 	free(surface);
+ }
+@@ -671,7 +674,8 @@ static void handle_wl_output_done(void *data, struct wl_output *output) {
+ 	struct swaylock_state *state = surface->state;
+ 
+ 	static bool has_printed_screencopy_error = false;
+-	if (state->screencopy_manager) {
++	if (state->screencopy_manager
++			&& (state->args.screenshots || state->args.fade_in)) {
+ 		surface->screencopy_frame = zwlr_screencopy_manager_v1_capture_output(
+ 				state->screencopy_manager, false, surface->output);
+ 		zwlr_screencopy_frame_v1_add_listener(surface->screencopy_frame,

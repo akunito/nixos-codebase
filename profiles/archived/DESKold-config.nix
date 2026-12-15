@@ -1,0 +1,465 @@
+# DESKold Profile Configuration (Backup of DESK with Plasma 6 + ungoogled-chromium)
+# Created for rollback purposes when testing new optimized DESK config
+# This preserves: Plasma 6 as WM, enableSwayForDESK dual-WM setup
+# Note: Package lists will be evaluated in flake-base.nix where pkgs is available
+
+let
+  # Import secrets for database credentials
+  secrets = import ../secrets/domains.nix;
+
+  # Starship enable flag (used in zshinitContent)
+  starshipEnable = true;
+
+  monitors = {
+    samsungMain = {
+      criteria = "Samsung Electric Company Odyssey G70NC H1AK500000";
+      mode = "3840x2160@120.000Hz";
+      scale = 1.6;
+    };
+    nslVertical = {
+      criteria = "NSL RGB-27QHDS    Unknown";
+      mode = "2560x1440@144.000Hz";
+      scale = 1.25;
+      # kanshi transform 270 => Sway reports transform 90 (desired)
+      transform = "270";
+    };
+    philipsTv = {
+      criteria = "Philips Consumer Electronics Company PHILIPS FTV 0x01010101";
+      mode = "1920x1080@60.000Hz";
+      scale = 1.0;
+    };
+    bnqLeft = {
+      criteria = "BNQ ZOWIE XL LCD 7CK03588SL0";
+      mode = "1920x1080@60.000Hz";
+      scale = 1.0;
+    };
+  };
+in
+{
+  # Flag to use rust-overlay
+  useRustOverlay = false;
+
+  systemSettings = {
+    hostname = "nixosaku";
+    profile = "personal";
+    envProfile = "DESKold"; # Environment profile for Claude Code context awareness
+    installCommand = "$HOME/.dotfiles/install.sh $HOME/.dotfiles DESKold -s -u";
+    gpuType = "amd";
+    enableDesktopPerformance = true; # Enable desktop-optimized I/O scheduler and performance tuning
+    amdLACTdriverEnable = true;
+
+    # SDDM multi-monitor fixes (DESK has 4 monitors including portrait)
+    sddmForcePasswordFocus = true; # Force password field focus on multi-monitor
+    sddmBreezePatchedTheme = true; # Use patched Breeze theme
+    # SDDM setup script for portrait monitor rotation (DP-2)
+    sddmSetupScript = ''
+      LOGFILE="/tmp/sddm-rotation.log"
+      exec >"$LOGFILE" 2>&1
+      set -x
+      echo "=== SDDM Monitor Rotation Script ==="
+      XRANDR="$(command -v xrandr 2>/dev/null || echo /run/current-system/sw/bin/xrandr)"
+      MONITOR="DP-2"
+      for i in $(seq 1 40); do
+        $XRANDR --query | grep -q "^$MONITOR connected" && break
+        sleep 0.25
+      done
+      $XRANDR --output "$MONITOR" --rotate right 2>&1 || true
+      sleep 0.25
+      $XRANDR --output "$MONITOR" --rotate right 2>&1 || true
+      echo "=== SDDM Monitor Rotation Complete ==="
+    '';
+
+    # Shell features
+    atuinAutoSync = true; # Enable Atuin cloud sync for shell history
+    nextcloudEnable = true; # To startup with Sway daemon
+
+    # i2c modules removed - add back if needed for lm-sensors/OpenRGB/ddcutil
+    kernelModules = [
+      "xpadneo" # xbox controller
+    ];
+
+    # Security
+    fuseAllowOther = true;
+    pkiCertificates = [ /home/akunito/.myCA/ca.cert.pem ];
+    # Sudo UX: keep sudo authentication cached longer (minutes)
+    sudoTimestampTimeoutMinutes = 180;
+
+    # Polkit
+    polkitEnable = true;
+    polkitRules = ''
+      polkit.addRule(function(action, subject) {
+        if (
+          subject.isInGroup("users") && (
+            // Allow reboot and power-off actions
+            action.id == "org.freedesktop.login1.reboot" ||
+            action.id == "org.freedesktop.login1.reboot-multiple-sessions" ||
+            action.id == "org.freedesktop.login1.power-off" ||
+            action.id == "org.freedesktop.login1.power-off-multiple-sessions" ||
+            action.id == "org.freedesktop.login1.suspend" ||
+            action.id == "org.freedesktop.login1.suspend-multiple-sessions" ||
+            action.id == "org.freedesktop.login1.logout" ||
+            action.id == "org.freedesktop.login1.logout-multiple-sessions" ||
+
+            // Allow managing specific systemd units
+            (action.id == "org.freedesktop.systemd1.manage-units" &&
+              action.lookup("verb") == "start" &&
+              action.lookup("unit") == "mnt-NFS_Backups.mount") ||
+
+            // Allow running rsync and restic
+            (action.id == "org.freedesktop.policykit.exec" &&
+              (action.lookup("command") == "/run/current-system/sw/bin/rsync" ||
+              action.lookup("command") == "/run/current-system/sw/bin/restic"))
+          )
+        ) {
+          return polkit.Result.YES;
+        }
+      });
+    '';
+
+    # Backups
+    homeBackupEnable = true;
+    homeBackupCallNextEnabled = false;
+
+    # Network
+    ipAddress = "192.168.8.96";
+    wifiIpAddress = "192.168.8.98";
+    nameServers = [
+      "192.168.8.1"
+      "192.168.8.1"
+    ];
+    resolvedEnable = false;
+
+    # Firewall
+    allowedTCPPorts = [
+      # 47984 47989 47990 48010 # sunshine
+    ];
+    allowedUDPPorts = [
+      # 47998 47999 48000 8000 8001 8002 8003 8004 8005 8006 8007 8008 8009 8010 # sunshine
+      # 51820 # Wireguard
+    ];
+
+    # Drives
+    mount2ndDrives = true;
+    disk1_enabled = true;
+    disk1_name = "/mnt/2nd_NVME";
+    disk1_device = "/dev/mapper/2nd_NVME";
+    disk1_fsType = "ext4";
+    disk1_options = [
+      "nofail"
+      "x-systemd.device-timeout=3s"
+      "noatime"
+      "nodiratime"
+    ];
+    disk2_enabled = true;
+    disk2_name = "/mnt/DATA_SATA3";
+    disk2_device = "/dev/disk/by-uuid/B8AC28E3AC289E3E";
+    disk2_fsType = "ntfs3";
+    disk2_options = [
+      "nofail"
+      "x-systemd.device-timeout=3s"
+      "uid=1000"
+      "gid=1000"
+    ];
+    disk3_enabled = true;
+    disk3_name = "/mnt/NFS_media";
+    disk3_device = "192.168.20.200:/mnt/ssdpool/media";
+    disk3_fsType = "nfs4";
+    disk3_options = [
+      "nofail"
+      "x-systemd.device-timeout=5s"
+    ];
+    # disk4 (emulators) and disk5 (library) removed — datasets no longer exist on TrueNAS,
+    # data lives on VPS (romm-library, calibre-library). See IAKU-247.
+    disk4_enabled = false;
+    disk5_enabled = false;
+    disk6_enabled = true;
+    disk6_name = "/mnt/DATA";
+    disk6_device = "/dev/disk/by-uuid/48B8BD48B8BD34F2";
+    disk6_fsType = "ntfs3";
+    disk6_options = [
+      "nofail"
+      "x-systemd.device-timeout=3s"
+      "uid=1000"
+      "gid=1000"
+    ];
+    # Temporarily disabled - device UUID b6be2dd5-d6c0-4839-8656-cb9003347c93 not found
+    # NixOS fails to generate systemd mount unit when device doesn't exist, causing build failures
+    # Re-enable when device is available or UUID is updated
+    disk7_enabled = false;
+    # disk7_name = "/mnt/EXT";
+    # disk7_device = "/dev/disk/by-uuid/b6be2dd5-d6c0-4839-8656-cb9003347c93";
+    # disk7_fsType = "ext4";
+    # disk7_options = [ "nofail" "x-systemd.device-timeout=5s" "noatime" "nodiratime" ];
+
+    # NFS client
+    nfsClientEnable = true;
+    nfsMounts = [
+      {
+        what = "192.168.20.200:/mnt/ssdpool/media";
+        where = "/mnt/NFS_media";
+        type = "nfs";
+        options = "noatime,rsize=1048576,wsize=1048576,nfsvers=4.2,tcp,hard,intr,timeo=600";
+      }
+      # library and emulators NFS mounts removed — datasets no longer exist (IAKU-247)
+    ];
+    nfsAutoMounts = [
+      {
+        where = "/mnt/NFS_media";
+        automountConfig = {
+          TimeoutIdleSec = "600";
+        };
+      }
+      # NFS_library and NFS_emulators automounts removed (IAKU-247)
+    ];
+
+    # SSH
+    authorizedKeys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB4U8/5LIOEY8OtJhIej2dqWvBQeYXIqVQc6/wD/aAon owner@example.com" # Desktop
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAwUXqQXLaKW/WjsZ95fjHKU7sIhNEeqW685TbsrePiK owner@example.com" # Laptop (X13)
+    ];
+
+    # Printer
+    servicePrinting = true;
+    networkPrinters = true;
+
+    # Power management
+    powerManagement_ENABLE = true;
+    power-profiles-daemon_ENABLE = true;
+
+    # System packages
+    systemPackages = pkgs: pkgs-unstable: [
+      # No additional DESK-specific system packages
+      # SDDM wallpaper override is automatically added in flake-base.nix for plasma6
+    ];
+
+    # ============================================================================
+    # SOFTWARE & FEATURE FLAGS - Centralized Control
+    # ============================================================================
+
+    # === Package Modules ===
+    systemBasicToolsEnable = true; # Basic system tools (vim, wget, rsync, cryptsetup, etc.)
+    systemNetworkToolsEnable = true; # Advanced networking tools (nmap, traceroute, dnsutils, etc.)
+
+    # === Desktop Environment & Theming ===
+    enableSwayForDESK = true; # Enable SwayFX as second WM option alongside Plasma6
+    stylixEnable = true; # Enable Stylix for system-wide theming
+    swwwEnable = true; # Enable swww wallpaper daemon for Sway (robust across reboot + HM rebuilds)
+    swaybgPlusEnable = false; # Disable swaybg+ (using swww instead)
+    swayIdleDisableMonitorPowerOff = true; # Disable monitor power-off (Samsung Odyssey G70NC DPMS wake issue)
+
+    # === Monitor Management (Imperative GUI) ===
+    nwgDisplaysEnable = true; # Visual monitor layout GUI (Hyper+Shift+D)
+    workspaceGroupsGuiEnable = true; # Workspace groups assignment GUI (Hyper+`)
+    # kanshiImperativeMode = false; # Keep declarative mode for DESK (kanshi config in Nix)
+
+    # === System Services & Features ===
+    sambaEnable = true; # Enable Samba file sharing
+    sunshineEnable = false; # Disabled: unstable package broken, stable substitution not working
+    wireguardEnable = true; # Enable WireGuard VPN
+    appImageEnable = true; # Enable AppImage support
+    gamemodeEnable = true; # Enable GameMode for performance optimization
+    xboxControllerEnable = true; # Enable Xbox controller support (xpadneo)
+
+    # === Tailscale Mesh VPN ===
+    tailscaleEnable = true; # Enable Tailscale client
+    tailscaleLoginServer = "https://${secrets.headscaleDomain}"; # Self-hosted Headscale
+    tailscaleAcceptRoutes = false; # Accept routes from subnet router
+
+    # === Development Tools & AI ===
+    developmentToolsEnable = true; # Enable development IDEs and cloud tools
+    aichatEnable = true; # Enable aichat CLI tool with OpenRouter support
+    nixvimEnabled = true; # Enable NixVim configuration (Cursor IDE-like experience)
+    lmstudioEnabled = true; # Enable LM Studio configuration and MCP server support
+
+    # === Control Panel ===
+    controlPanelEnable = true; # Enable NixOS infrastructure control panel
+
+    # === Database Client Credentials ===
+    # Generate ~/.pgpass, ~/.my.cnf, ~/.redis-credentials for CLI tools and DBeaver
+    dbCredentialsEnable = true;
+    dbCredentialsHost = "192.168.8.103"; # LXC_database server
+    dbCredentialsPostgres = [
+      { database = "plane"; user = "plane"; password = secrets.dbPlanePassword; }
+      { database = "rails_database_prod"; user = "liftcraft"; password = secrets.dbLiftcraftPassword; }
+    ];
+    dbCredentialsMariadb = [
+      { database = "nextcloud"; user = "nextcloud"; password = secrets.dbNextcloudPassword; }
+    ];
+    dbCredentialsRedisPassword = secrets.redisServerPassword;
+
+    # === Monitor Configuration (Sway/SwayFX) ===
+    # Primary monitor for SwayFX: use hardware-ID string to avoid connector drift.
+    swayPrimaryMonitor = monitors.samsungMain.criteria;
+
+    # Monitor inventory (data-only); used to build DESK kanshi settings.
+    swayMonitorInventory = monitors;
+
+    # Sway/SwayFX: kanshi output layout (DESK-only).
+    # Other profiles keep default behavior by leaving this as null (see lib/defaults.nix).
+    #
+    # NOTE: On this setup, kanshi transform values map inversely to what Sway reports:
+    # - kanshi transform "270" => Sway reports transform 90 (desired portrait rotation).
+    swayKanshiSettings = [
+      # If the Philips/TV output is present, enable and configure it.
+      # NOTE: Ordering matters: kanshi picks the first matching profile.
+      {
+        profile = {
+          name = "desk-tv";
+          outputs = [
+            # CRITICAL: Use full hardware IDs as criteria (anti-drift).
+            # Ordering matters: Samsung is first so swaysome stabilizes Group 1 on it.
+            (monitors.samsungMain // { position = "0,0"; })
+            (monitors.nslVertical // { position = "2400,-876"; })
+
+            # HDMI-A-1 (Philips): enable at 1920x1080@60 and place to the right of DP-2.
+            # DP-2 logical width is 1152 (1440 / 1.25) so x = 2400 + 1152 = 3552
+            # Explicitly enable the output (it may be disabled by the fallback profile).
+            (
+              monitors.philipsTv
+              // {
+                status = "enable";
+                position = "3552,-876";
+              }
+            )
+
+            # BNQ (Group 4 -> workspaces 41-50): enable and place to the LEFT of Samsung.
+            # Best available mode observed: 1920x1080@60Hz. Keep scale default 1.0.
+            (
+              monitors.bnqLeft
+              // {
+                status = "enable";
+                position = "-1920,0";
+              }
+            )
+          ];
+          # CRITICAL: Initialize swaysome daemon (workspace groups starting at 1).
+          # Workspace-to-output assignments are now handled declaratively in swayfx-config.nix.
+          # Restore wallpaper when kanshi applies this profile (monitor connect/reconnect/wake).
+          exec = [
+            "$HOME/.nix-profile/bin/swaysome init 1"
+            "systemctl --user start swww-restore.service"
+          ];
+        };
+      }
+
+      # Fallback: no TV output, keep usually-OFF outputs disabled.
+      {
+        profile = {
+          name = "desk";
+          outputs = [
+            (monitors.samsungMain // { position = "0,0"; })
+            (monitors.nslVertical // { position = "2400,-876"; })
+            (monitors.philipsTv // { status = "disable"; })
+            (
+              monitors.bnqLeft
+              // {
+                status = "enable";
+                position = "-1920,0";
+              }
+            )
+          ];
+          # Restore wallpaper when kanshi applies this profile (monitor connect/reconnect/wake).
+          exec = [
+            "$HOME/.nix-profile/bin/swaysome init 1"
+            "systemctl --user start swww-restore.service"
+          ];
+        };
+      }
+    ];
+
+    systemStable = false;
+  };
+
+  userSettings = {
+    username = "akunito";
+    name = "akunito";
+    email = "owner@example.com";
+    dotfilesDir = "/home/akunito/.dotfiles";
+    extraGroups = [
+      "networkmanager"
+      "wheel"
+      "input"
+      "dialout"
+    ];
+
+    theme = "ashes";
+    wm = "plasma6";
+    wmEnableHyprland = false; # No longer needed - XKB fix in plasma6.nix resolves XWayland issues
+
+    fileManager = "dolphin";
+
+    gitUser = "akunito";
+    gitEmail = "owner@example.com";
+
+    browser = "vivaldi";
+    spawnBrowser = "vivaldi";
+    defaultRoamDir = "Personal.p";
+    term = "kitty";
+    font = "JetBrainsMono Nerd Font Mono";
+    # fontPkg will be set in flake-base.nix based on font name
+
+    # Home packages
+    homePackages = pkgs: pkgs-unstable: [
+      # DESK-specific packages
+      pkgs.clinfo # OpenCL diagnostics
+      pkgs.python3Packages.uptime-kuma-api # Python wrapper for Uptime Kuma API
+
+      # NOTE: Development tools in user/app/development/development.nix (controlled by developmentToolsEnable flag)
+      # NOTE: Gaming & emulators in user/app/games/games.nix (controlled by gaming flags)
+    ];
+
+    # ============================================================================
+    # SOFTWARE & FEATURE FLAGS (USER) - Centralized Control
+    # ============================================================================
+
+    # === Package Modules (User) ===
+    userBasicPkgsEnable = true; # Basic user packages (browsers, office, communication, etc.)
+    userAiPkgsEnable = true; # AI & ML packages (lmstudio, ollama-rocm) - DESK only
+
+    # === Gaming & Entertainment ===
+    gamesEnable = true; # Master gate for gaming submodules
+    gamesLightEnable = true; # Light gaming: RetroArch, emulators, light games, pegasus
+    protongamesEnable = true; # Heavy gaming: Wine, Bottles, Lutris, Proton
+    starcitizenEnable = true; # Enable Star Citizen support and optimizations
+    GOGlauncherEnable = true; # Enable Heroic Games Launcher for GOG games
+    steamPackEnable = true; # Enable Steam gaming platform
+    dolphinEmulatorPrimehackEnable = true; # Enable Dolphin Emulator with Primehack
+    rpcs3Enable = true; # Enable RPCS3 PS3 emulator
+
+    # === Shell Customization ===
+    # starshipEnable = true is now the default in lib/defaults.nix
+    starshipHostStyle = "bold cyan"; # Cyan for DESK
+
+    zshinitContent =
+      # Common keybindings for all shells
+      ''
+        # Keybindings for Home/End/Delete keys
+        bindkey '\e[1~' beginning-of-line     # Home key
+        bindkey '\e[4~' end-of-line           # End key
+        bindkey '\e[3~' delete-char           # Delete key
+        # Ctrl+Arrow word navigation
+        bindkey ''$'\e[1;5C' forward-word   # Ctrl+Right
+        bindkey ''$'\e[1;5D' backward-word  # Ctrl+Left
+      ''
+      # Add custom PROMPT only if Starship is disabled
+      + (if (!starshipEnable) then ''
+
+        PROMPT=" ◉ %U%F{magenta}%n%f%u@%U%F{magenta}%m%f%u:%F{yellow}%~%f
+        %F{green}→%f "
+        # RPROMPT removed - was causing visual issues with excess spacing
+        [ $TERM = "dumb" ] && unsetopt zle && PS1='$ '
+      '' else ''
+        # Starship prompt is enabled - no custom PROMPT needed
+        [ $TERM = "dumb" ] && unsetopt zle && PS1='$ '
+      '');
+
+    sshExtraConfig = ''
+      # sshd.nix -> programs.ssh.extraConfig
+      Host github.com
+        HostName github.com
+        User akunito
+        IdentityFile ~/.ssh/id_ed25519 # Generate this key for github if needed
+        AddKeysToAgent yes
+    '';
+  };
+}

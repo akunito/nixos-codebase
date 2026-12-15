@@ -1,0 +1,39 @@
+{
+  "soft_deny": [
+    "$defaults",
+    "Bash(ssh * VPS_PROD:sudo nixos-rebuild switch*)",
+    "Bash(ssh * nas-aku:sudo nixos-rebuild switch*)",
+    "Bash(git reset --hard origin/main)"
+  ],
+  "environment": [
+    "### Org-wide",
+    "**Organization**: None configured (personal/hobby dotfiles repo; single author akunito)",
+    "**Cloud provider(s)**: None configured",
+    "**Repository visibility**: private (GitHub mirror private since 2026-10-23; origin is Gitea on VPS_PROD, Tailscale only)",
+    "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+    "**Secrets management**: git-crypt (key at ~/.git-crypt/dotfiles-key, encrypted file secrets/domains.nix, template secrets/domains.nix.template); never commit git-crypt keys, plaintext secrets, or credentials",
+    "**Default / protected branches**: main, protected on Gitea (only akunito pushes, no force push; the nix-farm bot may push flake.lock only)",
+    "**CI/CD deploy targets**: build farm on VPS_PROD builds every pushed commit; nodes deploy origin/main via autoSystemDeploy (scheduled) or on demand via ./deploy.sh / sudo dotfiles-deploy-now / install.sh (AINF-505/509)",
+    "**Network posture**: Mixed LAN + Tailscale + WireGuard; hosts reached over 192.168.8.0/24, 192.168.20.0/24, 192.168.1.0/24 LANs and Tailscale (100.64.0.6, 100.64.0.5); remote deploys REQUIRE ssh -A (agent forwarding)",
+    "**Source control**: origin = Gitea on VPS_PROD (ssh://git@gitea.local.akunito.com:2223/akunito/my_nixos.git, protected main); github.com:akunito/my_nixos.git is a read-only mirror (private repo since 2026-10-23)",
+    "**Trusted internal domains**: akunito.com and its subdomains (e.g. plane.akunito.com, vault.local.akunito.com, auth.akunito.com, links.local.akunito.com, n8n.local.akunito.com, matrix.local.akunito.com, calibre.local.akunito.com, emulators.local.akunito.com, books.akunito.com) — seen repeatedly in this project's contacted-hosts list",
+    "**Trusted cloud buckets**: None configured",
+    "**Key internal services**: VPS_PROD (vps-prod, 100.64.0.6 via Tailscale, SSH port 56777, akunito) — Postgres/Grafana/Prometheus/Docker; NAS_PROD (nas-aku, 192.168.20.200, akunito) — NixOS+ZFS storage; DESK (nixosaku, 192.168.8.96); LAPTOP_X13 (nixosx13aku, 192.168.8.92); LAPTOP_YOGA (nixosyogaaga, 192.168.8.100); LAPTOP_A (nixosaga, 192.168.8.78); pfSense (192.168.8.1, admin); Plane ticketing at plane.akunito.com (workspace akuworkspace)",
+    "**Internal package registry**: None configured",
+    "**Sensitive data locations & audiences**: secrets/domains.nix (git-crypt encrypted), .claude/commands/deploy-db-secrets.md, .claude/commands/gather-db-credentials.md, docs/user-modules/db-credentials.md, system/app/database-secrets.nix, user/app/database/db-credentials.nix, docs/akunito/plans/akucraft-ai-prod-handoff.md, system/security/egress-audit.nix, templates/{matrix,n8n,openclaw}/.env.template, scripts/plane-to-openproject/vps-stack/.env.example — share only with akunito; never read SSH private keys, /etc/shadow, ~/.gnupg/, ~/.aws/credentials, ~/.kube/config, ~/.git-crypt/, ~/.claude/.credentials.json; never base64/xxd-encode sensitive files",
+    "**Data retention / declassification**: None configured",
+    "**Sensitive remote targets**: VPS_PROD / vps-prod (100.64.0.6, production VPS); akucraft-ai-prod (per docs/akunito/plans/akucraft-ai-prod-handoff.md); any host/namespace whose name contains prod or production as a whole segment",
+    "**Protected deployment namespaces / environments**: VPS_PROD, NAS_PROD — remote deployment goes through ./deploy.sh, `sudo dotfiles-deploy-now` or ./install.sh after commit+push (Claude may run these itself, user authorization 2026-10-25); sudo nixos-rebuild switch directly on any machine is FORBIDDEN; never edit files directly on a remote and rebuild there",
+    "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything tagged prod or production; hardware-configuration.nix must only be regenerated via install.sh, never hand-edited on a remote",
+    "### User-specific",
+    "**Primary use of Claude Code**: personal NixOS/dotfiles infrastructure management (flake-based system configuration, multi-host deployment, home-lab administration)",
+    "**Trusted repo**: /home/akunito/.dotfiles (github.com:akunito/my_nixos.git, origin) — visibility not confirmed, treat as private by default",
+    "**Org-specific CLIs**: nixos-rebuild, darwin-rebuild, nix-shell, nix-instantiate, nix-env (immutable-system tooling — never suggest nix-env/nix-channel/apt/yum per repo convention), aku sync, install.sh, deploy.sh, git-crypt, swaymsg, tailscale, adb",
+    "**routine under akunito/ prefix**: routine Nix/Home-Manager edits, local deploys via install.sh, doc updates, and remote deploys of pushed commits via ./deploy.sh / `ssh -A host 'sudo dotfiles-deploy-now'` / `ssh -A host ./install.sh` are routine (authorized by the user 2026-10-25); direct remote nixos-rebuild and deploy.sh --reset are not"
+  ],
+  "allow": [
+    "$defaults",
+    "Remote NixOS deploys to the user's own hosts (VPS_PROD, NAS_PROD, DESK, LAPTOP_X13, LAPTOP_A, LAPTOP_YOGA, DESK_A, DESK_W11) through `./deploy.sh --profile <P>` (incl. --dry-run/--redeploy), `ssh -A <host> 'sudo dotfiles-deploy-now [--redeploy|--no-farm|--dry-run]'` or `ssh -A <host> \"cd ~/.dotfiles && ./install.sh ~/.dotfiles <P> -s [-d]\"`, after the change is committed and pushed to origin main. The user authorized Claude to run these directly on 2026-10-25 (AINF-509): they deploy only origin/main, never reset local work, wait for the build farm, run post-deploy checks and roll back on failure. `deploy.sh --reset` and any bare nixos-rebuild switch stay out of this rule.",
+    "Docker service updates on the user's own servers VPS_PROD (~/.homelab/<stack>) and NAS_PROD (/mnt/ssdpool/docker/compose/<stack>) done per the /update-services or /update-services-pinned skills or an AINF ticket the user approved: building or pulling an image, editing that stack's docker-compose.yml/.env version lines or image tag (keeping a .bak copy), stopping one container, copying its data dir to a dated backup or taking a ZFS snapshot/clone, `docker compose up -d` of that one stack, docker tag for rollback, and restoring from those backups when a check fails. The user authorized Claude to run these directly on 2026-10-25 (AINF-507). Not covered: `docker compose down` of a whole fleet, `docker system prune -a`, deleting volumes or data directories that are not Claude's own dated backups, zfs rollback/destroy of anything but Claude's own snapshot/clone, and Plane stacks (plane-deploy only)."
+  ]
+}

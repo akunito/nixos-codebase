@@ -1,0 +1,56 @@
+# tinyauth — Pocket ID forward-auth for the NAS *.local admin apps (AINF-518, Round 3 of docs/akunito/plans/nas-npm-hardening-2026-10.md)
+# Deploy: /mnt/ssdpool/docker/compose/tinyauth on NAS_PROD (rootless docker), started after npm (nasRootlessDockerProjects).
+#
+# NPM reaches it as http://tinyauth:3000 over npm_default (no host ports). Only Pocket ID logins: no local users;
+# Pocket ID's client `tinyauth` admits group homelab-admins only, and the email whitelist below is the second gate.
+# Session cookie is set on .local.akunito.com (sent to every *.local host, NAS and VPS) — accepted.
+#
+# Not in git (NAS only): .env = TINYAUTH_CLIENT_ID TINYAUTH_WHITELIST (from secrets/domains.nix tinyauthPocketIdClientId /
+# pocketIdAdminEmail); secrets/pocketid_client_secret 0600 (tinyauthPocketIdClientSecret). State: /mnt/ssdpool/docker/tinyauth/data.
+services:
+  tinyauth:
+    # Pinned: it gates every admin app — a bare pull must not jump versions unreviewed. Bump via /update-services-pinned.
+    image: ghcr.io/tinyauthapp/tinyauth:v5.2.0@sha256:220aa235c76393a73fece831d7ba967b8698d3907fd8e3c4c952f699c7b142a5
+    container_name: tinyauth
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Warsaw
+      TINYAUTH_APPURL: https://tinyauth.local.akunito.com
+      TINYAUTH_AUTH_SECURECOOKIE: "true"
+      # every client reaches NPM as 172.19.0.1 (rootlesskit publish); NPM itself is 172.19.0.2 on this network
+      TINYAUTH_AUTH_TRUSTEDPROXIES: 172.19.0.0/16
+      TINYAUTH_AUTH_SESSIONEXPIRY: "604800"
+      # sliding expiry renews on every use and the Pocket ID group is only checked at login: cap a session at 30 days (audit 2026-10-28).
+      # Revoke earlier = delete the row in /mnt/ssdpool/docker/tinyauth/data/tinyauth.db (0600).
+      TINYAUTH_AUTH_SESSIONMAXLIFETIME: "2592000"
+      TINYAUTH_ANALYTICS_ENABLED: "false"
+      TINYAUTH_RESOURCES_ENABLED: "false"
+      TINYAUTH_OAUTH_AUTOREDIRECT: pocketid
+      TINYAUTH_OAUTH_WHITELIST: ${TINYAUTH_WHITELIST:?}
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_NAME: Pocket ID
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_CLIENTID: ${TINYAUTH_CLIENT_ID:?}
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_CLIENTSECRETFILE: /run/secrets/pocketid_client_secret
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_AUTHURL: https://auth.akunito.com/authorize
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_TOKENURL: https://auth.akunito.com/api/oidc/token
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_USERINFOURL: https://auth.akunito.com/api/oidc/userinfo
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_REDIRECTURL: https://tinyauth.local.akunito.com/api/oauth/callback/pocketid
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_SCOPES: openid email profile groups
+    volumes:
+      - /mnt/ssdpool/docker/tinyauth/data:/data
+      - ./secrets/pocketid_client_secret:/run/secrets/pocketid_client_secret:ro
+    networks: [npm_default]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+networks:
+  npm_default:
+    external: true

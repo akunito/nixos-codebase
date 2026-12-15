@@ -1,0 +1,197 @@
+# pfSense Full Backup + Sync + Monitoring
+#
+# 1. SSH to pfSense (admin@192.168.8.1 via WireGuard), pull:
+#    - /conf/config.xml (main config — firewall, VPN keys, DHCP, DNS, etc.)
+#    - /conf/backup/ (pfSense auto-generated config history)
+#    - /var/db/tailscale/tailscaled.state (Tailscale node identity)
+#    - /var/db/rrd/*.rrd (traffic/quality graphs, ~3.4 MB raw / 2.5 MB gz on 2026-10-22)
+#    - /root/*.sh (hand-written scripts; /root/.ssh is NOT pulled on purpose:
+#      the tarballs are 0644 on VPS+NAS, user authorized_keys live in config.xml)
+# 2. Save as compressed .tar.gz in local backup dir on VPS
+# 3. Rotate old backups (configurable retention days)
+# 4. Rsync backup dir to NAS (akunito@192.168.20.200)
+# 5. Write textfile metrics for Prometheus
+#
+# Metrics exposed:
+#   pfsense_backup_last_success - Unix timestamp of last successful backup
+#   pfsense_backup_age_seconds - Seconds since last backup
+#   pfsense_backup_count - Number of backup files retained
+#   pfsense_backup_status - 1 if backup succeeded, 0 if failed
+#
+# Feature flag: prometheusPfsenseBackupEnable
+# Runs as: User = "akunito" (has SSH keys to pfSense and NAS)
+# Timer: daily at 18:30 (rsyncs to NAS; NAS awake window 16:00-23:00)
+
+{ config, pkgs, lib, systemSettings, userSettings, ... }:
+
+let
+  localDir = systemSettings.prometheusPfsenseBackupLocalDir or "/var/lib/pfsense-backups";
+  nasDir = systemSettings.prometheusPfsenseBackupNasDir or "/mnt/ssdpool/pfsense-backups";
+  keepDays = toString (systemSettings.prometheusPfsenseBackupKeepDays or 30);
+  nasHost = systemSettings.prometheusNasBackupHost or "192.168.20.200";
+  nasUser = systemSettings.prometheusNasBackupUser or "akunito";
+  textfileDir = "/var/lib/prometheus-node-exporter/textfile";
+
+  pfsenseBackupScript = pkgs.writeShellScript "pfsense-backup" ''
+    set -uo pipefail
+    export PATH="${lib.makeBinPath [ pkgs.coreutils pkgs.openssh pkgs.rsync pkgs.gzip pkgs.gnutar pkgs.findutils ]}:$PATH"
+
+    BACKUP_DIR="${localDir}"
+    TEXTFILE="${textfileDir}/pfsense_backup.prom"
+    TEMP_FILE=$(mktemp)
+    STAGING_DIR=$(mktemp -d)
+    NOW=$(date +%s)
+    DATE=$(date +%Y%m%d-%H%M%S)
+    SSH_OPTS="-o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new"
+    BACKUP_OK=0
+    RSYNC_OK=0
+
+    mkdir -p "$BACKUP_DIR"
+
+    # --- Step 1: Pull files from pfSense into staging dir ---
+    BACKUP_FILE="$BACKUP_DIR/pfsense-backup-$DATE.tar.gz"
+
+    # Create staging directory structure
+    mkdir -p "$STAGING_DIR/conf/backup" "$STAGING_DIR/tailscale" "$STAGING_DIR/rrd" "$STAGING_DIR/root"
+
+    # Pull config.xml (main config — contains firewall rules, VPN keys, etc.)
+    if ssh $SSH_OPTS admin@192.168.8.1 "cat /conf/config.xml" > "$STAGING_DIR/conf/config.xml" 2>/dev/null; then
+      echo "Pulled config.xml"
+    else
+      echo "ERROR: Failed to pull config.xml" >&2
+    fi
+
+    # Pull config history (pfSense auto-backups)
+    if ssh $SSH_OPTS admin@192.168.8.1 "tar cf - -C /conf backup/" 2>/dev/null | tar xf - -C "$STAGING_DIR/conf/" 2>/dev/null; then
+      echo "Pulled config history ($(ls "$STAGING_DIR/conf/backup/" 2>/dev/null | wc -l) files)"
+    else
+      echo "WARNING: Failed to pull config history (non-fatal)" >&2
+    fi
+
+    # Pull Tailscale node identity (irreplaceable — re-registration required without it)
+    if ssh $SSH_OPTS admin@192.168.8.1 "cat /var/db/tailscale/tailscaled.state" > "$STAGING_DIR/tailscale/tailscaled.state" 2>/dev/null; then
+      echo "Pulled tailscaled.state"
+    else
+      echo "WARNING: Failed to pull tailscaled.state (non-fatal)" >&2
+    fi
+
+    # Pull RRD graph history (replaces the old pfSense-side push to Proxmox, dead since 2026-03)
+    if ssh $SSH_OPTS admin@192.168.8.1 "tar cf - -C /var/db rrd/" 2>/dev/null | tar xf - -C "$STAGING_DIR/" 2>/dev/null; then
+      echo "Pulled RRD data ($(ls "$STAGING_DIR/rrd/" 2>/dev/null | wc -l) files)"
+    else
+      echo "WARNING: Failed to pull RRD data (non-fatal)" >&2
+    fi
+
+    # Pull root's hand-written scripts (not in config.xml, lost on reinstall)
+    if ssh $SSH_OPTS admin@192.168.8.1 "cd /root && tar cf - *.sh" 2>/dev/null | tar xf - -C "$STAGING_DIR/root/" 2>/dev/null; then
+      echo "Pulled root scripts ($(ls "$STAGING_DIR/root/" 2>/dev/null | wc -l) files)"
+    else
+      echo "WARNING: Failed to pull root scripts (non-fatal)" >&2
+    fi
+
+    # Create tarball if config.xml was pulled successfully
+    if [ -s "$STAGING_DIR/conf/config.xml" ]; then
+      if tar czf "$BACKUP_FILE.tmp" -C "$STAGING_DIR" . 2>/dev/null; then
+        mv "$BACKUP_FILE.tmp" "$BACKUP_FILE"
+        BACKUP_OK=1
+        echo "pfSense backup saved to $BACKUP_FILE"
+      else
+        rm -f "$BACKUP_FILE.tmp"
+        echo "ERROR: Failed to create tarball" >&2
+      fi
+    else
+      echo "ERROR: config.xml is empty or missing — aborting" >&2
+    fi
+
+    rm -rf "$STAGING_DIR"
+
+    # --- Step 2: Rotate old backups ---
+    if [ "$BACKUP_OK" -eq 1 ]; then
+      find "$BACKUP_DIR" -name "pfsense-backup-*.tar.gz" -mtime +${keepDays} -delete 2>/dev/null || true
+      # Also clean up legacy single-file backups
+      find "$BACKUP_DIR" -name "pfsense-config-*.xml.gz" -mtime +${keepDays} -delete 2>/dev/null || true
+    fi
+
+    # --- Step 3: Rsync to NAS (non-fatal). The NAS lets only the restic key write there (vps-ssh-gate.nix) ---
+    if [ "$BACKUP_OK" -eq 1 ]; then
+      if rsync -az --timeout=30 -e "ssh $SSH_OPTS -o IdentitiesOnly=yes -i /home/${userSettings.username}/.ssh/id_ed25519_restic" \
+        "$BACKUP_DIR/" "${nasUser}@${nasHost}:${nasDir}/" 2>/dev/null; then
+        RSYNC_OK=1
+        echo "Rsync to NAS succeeded"
+      else
+        echo "WARNING: Rsync to NAS failed (non-fatal)" >&2
+      fi
+    fi
+
+    # --- Step 4: Write metrics ---
+    # Always report the newest LOCAL backup file, even when this run failed:
+    # writing zeros made Prometheus say "never backed up" while 30 days of
+    # backups sat in $BACKUP_DIR (pull failures from Jun 25 to Sep 2026 looked
+    # identical to a fresh install). Status/age tell the two apart.
+    NEWEST=$(find "$BACKUP_DIR" \( -name "pfsense-backup-*.tar.gz" -o -name "pfsense-config-*.xml.gz" \) -printf '%T@\n' 2>/dev/null | sort -n | tail -1)
+    NEWEST_INT=''${NEWEST%.*}
+    NEWEST_INT=''${NEWEST_INT:-0}
+    if [ "$NEWEST_INT" -gt 0 ]; then AGE=$((NOW - NEWEST_INT)); else AGE=0; fi
+    COUNT=$(find "$BACKUP_DIR" \( -name "pfsense-backup-*.tar.gz" -o -name "pfsense-config-*.xml.gz" \) 2>/dev/null | wc -l)
+
+    cat > "$TEMP_FILE" << METRICS
+# HELP pfsense_backup_last_success Unix timestamp of the newest retained backup file
+# TYPE pfsense_backup_last_success gauge
+pfsense_backup_last_success $NEWEST_INT
+# HELP pfsense_backup_age_seconds Seconds since the newest retained backup file (at run time)
+# TYPE pfsense_backup_age_seconds gauge
+pfsense_backup_age_seconds $AGE
+# HELP pfsense_backup_count Number of backup files retained
+# TYPE pfsense_backup_count gauge
+pfsense_backup_count $COUNT
+# HELP pfsense_backup_status 1 if this run's pull from pfSense succeeded, 0 if failed
+# TYPE pfsense_backup_status gauge
+pfsense_backup_status $BACKUP_OK
+# HELP pfsense_backup_rsync_status 1 if rsync to NAS succeeded, 0 if failed
+# TYPE pfsense_backup_rsync_status gauge
+pfsense_backup_rsync_status $RSYNC_OK
+METRICS
+
+    mv "$TEMP_FILE" "$TEXTFILE"
+    chmod 644 "$TEXTFILE"
+    echo "pfSense backup metrics written to $TEXTFILE"
+  '';
+
+in
+{
+  config = lib.mkIf (systemSettings.prometheusPfsenseBackupEnable or false) {
+    # Ensure backup directory exists
+    systemd.tmpfiles.rules = [
+      "d ${localDir} 0755 akunito users -"
+    ];
+
+    # Systemd service
+    systemd.services.prometheus-pfsense-backup = {
+      description = "pfSense Config Backup + Sync + Metrics";
+      after = [ "network-online.target" ];
+      wants = [ "network-online.target" ];
+
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${pfsenseBackupScript}";
+        User = "akunito";
+      };
+
+      preStart = ''
+        mkdir -p ${textfileDir}
+      '';
+    };
+
+    # Timer: daily at 18:30 (inside NAS awake window 16:00-23:00 for the rsync step)
+    systemd.timers.prometheus-pfsense-backup = {
+      description = "pfSense Backup Timer (daily 18:30)";
+      wantedBy = [ "timers.target" ];
+
+      timerConfig = {
+        OnCalendar = "*-*-* 18:30:00";
+        RandomizedDelaySec = "5min";
+        Persistent = true;
+      };
+    };
+  };
+}

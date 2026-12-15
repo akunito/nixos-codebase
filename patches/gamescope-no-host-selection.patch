@@ -1,0 +1,15 @@
+--- a/src/Backends/WaylandBackend.cpp
++++ b/src/Backends/WaylandBackend.cpp
+@@ -1333,6 +1333,12 @@
+ 
+     void CWaylandConnector::SetSelection( std::shared_ptr<std::string> szContents, GamescopeSelection eSelection )
+     {
++        // AINF-709: a game under another uid must not write the host clipboard/primary selection.
++        // Set by games-session (AINF-709); games-launch refuses a gamescope without it.
++        static const bool s_bNoHostSelection = getenv( "GAMESCOPE_NO_HOST_SELECTION" ) && !strcmp( getenv( "GAMESCOPE_NO_HOST_SELECTION" ), "1" );
++        if ( s_bNoHostSelection )
++            return;
++
+         if ( m_pBackend->m_pDataDeviceManager && !m_pBackend->m_pDataDevice )
+             m_pBackend->m_pDataDevice = wl_data_device_manager_get_data_device( m_pBackend->m_pDataDeviceManager, m_pBackend->m_pSeat );
+ 

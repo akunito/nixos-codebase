@@ -1,0 +1,57 @@
+{ lib, pkgs, pkgs-stable, userSettings, ... }:
+
+{
+  nixpkgs.overlays = [
+    (self: super:
+      {
+        ranger = super.ranger.overrideAttrs (oldAttrs: rec {
+        preConfigure = ''
+          substituteInPlace ranger/__init__.py \
+            --replace "DEFAULT_PAGER = 'less'" "DEFAULT_PAGER = '${lib.getBin pkgs.bat}/bin/bat'"
+
+          # give image previews out of the box when building with w3m
+          substituteInPlace ranger/config/rc.conf \
+            --replace "set preview_images false" "set preview_images true"
+
+          # adds this patch: https://github.com/ranger/ranger/pull/1758
+          # fixes a bug for kitty users that use image previews
+          substituteInPlace ranger/ext/img_display.py \
+            --replace "self.image_id -= 1" "self.image_id = max(0, self.image_id - 1)"
+
+          # fixes the .desktop file
+          substituteInPlace doc/ranger.desktop \
+            --replace "Icon=utilities-terminal" "Icon=user-desktop"
+          substituteInPlace doc/ranger.desktop \
+            --replace "Terminal=true" "Terminal=false"
+          substituteInPlace doc/ranger.desktop \
+            --replace "Exec=ranger" "Exec=kitty -e ranger %U"
+        '';
+        });
+      }
+    )
+  ];
+  home.packages = with pkgs;
+    # === Core preview dependencies (always installed) ===
+    [
+      poppler-utils        # PDF preview (pdftotext, pdftoppm)
+      librsvg              # SVG rendering
+      ffmpegthumbnailer    # Video thumbnails
+      atool                # Archive listing
+      imagemagick          # Image EXIF auto-rotation (convert, identify)
+      mediainfo            # Audio/video metadata
+      exiftool             # EXIF metadata
+      odt2txt              # OpenDocument text conversion
+      catdoc               # DOC/RTF/XLS preview
+      file                 # MIME type detection
+      chafa                # Terminal image previewer (works in any terminal+tmux)
+    ]
+    # === Heavy preview dependencies (gated by feature flag) ===
+    ++ lib.optionals (userSettings.rangerFullPreviewEnable or false) [
+      djvulibre            # DjVu document support
+      fontforge            # Font file preview (fontimage)
+      pkgs-stable.calibre  # Ebook cover extraction (ebook-meta) — using stable, unstable broken
+      python3Packages.xlsx2csv  # Excel spreadsheet preview
+      # 2026-10-21 AINF-446: transmission_4 (transmission-show, .torrent preview) removed; scope.sh falls through to no preview.
+      sqlite-interactive   # SQLite database inspection
+    ];
+}

@@ -1,0 +1,1283 @@
+{
+  "version": 1,
+  "general": {
+    "toggle_workspace_on_refocus": true,
+    "focus_follows_mouse": true,
+    "cursor_jump": "off",
+    "show_all_in_taskbar": false,
+    "startup_fold_virtual_desktops": true,
+    "hotkey_host": {
+      "process": "AutoHotkey64_UIA",
+      "command": "C:\\Users\\diego\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\hyper-desktops.lnk",
+      "stop_for_games": false
+    }
+  },
+  "gaps": {
+    "inner": 8,
+    "outer": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "scale_with_dpi": true
+  },
+  "effects": {
+    "focused_border": "#c4a7e7",
+    "corners": "round",
+    "title_bar": "hide"
+  },
+  "layout": {
+    "default_direction": "auto",
+    "float_centered": false,
+    "drag_to_top": "fullscreen",
+    "across_monitors": "absolute"
+  },
+  "monitors": [
+    {
+      "id": "main",
+      "primary": true,
+      "enabled": true,
+      "notes": "role imported from the workspace bindings; identity still to be filled in",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "second",
+      "enabled": true,
+      "notes": "role imported from the workspace bindings; identity still to be filled in",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "third",
+      "enabled": true,
+      "notes": "added 2026-09-21 when the ZOWIE was plugged in on the left; identity pinned by `monitors identify`",
+      "updated_at": 1789930000
+    }
+  ],
+  "workspaces": [
+    {
+      "name": "11",
+      "monitor": "main"
+    },
+    {
+      "name": "12",
+      "monitor": "main"
+    },
+    {
+      "name": "13",
+      "monitor": "main"
+    },
+    {
+      "name": "14",
+      "monitor": "main"
+    },
+    {
+      "name": "15",
+      "monitor": "main"
+    },
+    {
+      "name": "16",
+      "monitor": "main"
+    },
+    {
+      "name": "17",
+      "monitor": "main"
+    },
+    {
+      "name": "18",
+      "monitor": "main"
+    },
+    {
+      "name": "19",
+      "monitor": "main"
+    },
+    {
+      "name": "20",
+      "monitor": "main"
+    },
+    {
+      "name": "21",
+      "monitor": "second"
+    },
+    {
+      "name": "22",
+      "monitor": "second"
+    },
+    {
+      "name": "23",
+      "monitor": "second"
+    },
+    {
+      "name": "24",
+      "monitor": "second"
+    },
+    {
+      "name": "25",
+      "monitor": "second"
+    },
+    {
+      "name": "26",
+      "monitor": "second"
+    },
+    {
+      "name": "27",
+      "monitor": "second"
+    },
+    {
+      "name": "28",
+      "monitor": "second"
+    },
+    {
+      "name": "29",
+      "monitor": "second"
+    },
+    {
+      "name": "30",
+      "monitor": "second"
+    },
+    {
+      "name": "31",
+      "monitor": "third"
+    },
+    {
+      "name": "32",
+      "monitor": "third"
+    },
+    {
+      "name": "33",
+      "monitor": "third"
+    },
+    {
+      "name": "34",
+      "monitor": "third"
+    },
+    {
+      "name": "35",
+      "monitor": "third"
+    },
+    {
+      "name": "36",
+      "monitor": "third"
+    },
+    {
+      "name": "37",
+      "monitor": "third"
+    },
+    {
+      "name": "38",
+      "monitor": "third"
+    },
+    {
+      "name": "39",
+      "monitor": "third"
+    },
+    {
+      "name": "40",
+      "monitor": "third"
+    }
+  ],
+  "rules": [
+    {
+      "id": "r-pb29pn",
+      "name": "zebar",
+      "match": [
+        {
+          "process": "zebar"
+        }
+      ],
+      "actions": [
+        "ignore"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-mjt31t",
+      "name": "[Pp]icture.in.[Pp]icture",
+      "match": [
+        {
+          "class": "re:Chrome_WidgetWin_1|MozillaDialogClass",
+          "title": "re:[Pp]icture.in.[Pp]icture"
+        }
+      ],
+      "actions": [
+        "ignore"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-qvlbf9",
+      "name": "PowerToys",
+      "match": [
+        {
+          "process": "PowerToys",
+          "class": "re:HwndWrapper\\[PowerToys\\.PowerAccent.*?\\]"
+        }
+      ],
+      "actions": [
+        "ignore"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-v3xs4a",
+      "name": "Command Palette",
+      "match": [
+        {
+          "class": "WinUIDesktopWin32WindowClass",
+          "title": "Command Palette"
+        }
+      ],
+      "actions": [
+        "ignore"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-r08fmj",
+      "name": "PowerToys",
+      "match": [
+        {
+          "process": "PowerToys",
+          "title": "re:.*? - Peek"
+        }
+      ],
+      "actions": [
+        "ignore"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-uoxmtf",
+      "name": "ShareX",
+      "match": [
+        {
+          "process": "ShareX"
+        }
+      ],
+      "actions": [
+        "ignore"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-294jji",
+      "name": "AutoHotkey64_UIA",
+      "match": [
+        {
+          "process": "AutoHotkey64_UIA"
+        }
+      ],
+      "actions": [
+        "ignore"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-bq81eb",
+      "name": "WindowsTerminal",
+      "match": [
+        {
+          "process": "WindowsTerminal"
+        }
+      ],
+      "actions": [
+        "float",
+        "sticky"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-ew0bm3",
+      "name": "alacritty",
+      "match": [
+        {
+          "process": "alacritty"
+        }
+      ],
+      "actions": [
+        "float",
+        "sticky"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-lhgzpw",
+      "name": "Telegram",
+      "match": [
+        {
+          "process": "Telegram"
+        }
+      ],
+      "actions": [
+        "float",
+        "sticky"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-vfrzuo",
+      "name": "Bitwarden",
+      "match": [
+        {
+          "process": "Bitwarden"
+        }
+      ],
+      "actions": [
+        "float",
+        "sticky"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-xbuoqn",
+      "name": "Spotify",
+      "match": [
+        {
+          "process": "Spotify"
+        }
+      ],
+      "actions": [
+        "float",
+        "sticky"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-d5sruw",
+      "name": "Element",
+      "match": [
+        {
+          "process": "Element"
+        }
+      ],
+      "actions": [
+        "float",
+        "sticky"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-ozf3r9",
+      "name": "Taskmgr",
+      "match": [
+        {
+          "process": "Taskmgr"
+        }
+      ],
+      "actions": [
+        "float",
+        "sticky"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-wssd8q",
+      "name": "Calculator",
+      "match": [
+        {
+          "class": "ApplicationFrameWindow",
+          "title": "Calculator"
+        }
+      ],
+      "actions": [
+        "float",
+        "sticky"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-91gz1e",
+      "name": "tailscale-ipn",
+      "match": [
+        {
+          "process": "tailscale-ipn"
+        }
+      ],
+      "actions": [
+        "float",
+        "sticky"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-m9uczt",
+      "name": "SystemSettings",
+      "match": [
+        {
+          "process": "SystemSettings"
+        }
+      ],
+      "actions": [
+        "float",
+        "sticky"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-azps3m",
+      "name": "SndVol",
+      "match": [
+        {
+          "process": "SndVol"
+        }
+      ],
+      "actions": [
+        "float",
+        "sticky"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-m4n1tc",
+      "name": "explorer",
+      "match": [
+        {
+          "process": "explorer",
+          "class": "CabinetWClass"
+        }
+      ],
+      "actions": [
+        "float",
+        "sticky"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-fllq9l",
+      "name": "ApplicationFrameHost",
+      "match": [
+        {
+          "class": "ApplicationFrameWindow"
+        }
+      ],
+      "actions": [
+        "float"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-z9p482",
+      "name": "#32770",
+      "match": [
+        {
+          "class": "#32770"
+        }
+      ],
+      "actions": [
+        "float"
+      ],
+      "enabled": true,
+      "notes": "imported from glazewm/config.yaml",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "r-dnnfes",
+      "name": "aion2",
+      "match": [
+        {
+          "process": "AION2"
+        }
+      ],
+      "actions": [
+        "anticheat"
+      ],
+      "enabled": true,
+      "notes": "Game mode marks the desk; the hotkey process is NOT stopped (general.hotkey_host.stop_for_games=false).",
+      "updated_at": 1790106284
+    },
+    {
+      "id": "r-nordvpn",
+      "name": "NordVPN",
+      "match": [
+        {
+          "process": "NordVPN"
+        }
+      ],
+      "actions": [
+        "float"
+      ],
+      "enabled": true,
+      "notes": "A fixed-size WPF window: tiled, it refused the tile rectangle (\"will not go to 1914x2118\") and its Split-tunneling modal ended cloaked and hit-testable but unpainted (handoff 2026-09-22). Floating keeps it on its workspace without ever sizing it. Its empty app list in that modal is NordVPN's own race (ArgumentException in PopulateProcessesInChunks); use Browse apps.",
+      "updated_at": 1790847601
+    },
+    {
+      "id": "r-wslg",
+      "name": "WSLg windows (the sudo askpass)",
+      "match": [
+        {
+          "process": "msrdc"
+        }
+      ],
+      "actions": [
+        "center"
+      ],
+      "enabled": true,
+      "notes": "WSLg shows Linux windows through msrdc (class RAIL_WINDOW). The sudo askpass (zenity, 370x317) was born at the corner of the portrait monitor and tiled to the whole screen, and was never seen (2026-10-02). center = floats at its own size in the middle of the monitor the pointer is on. Needs AkuWM 0.2.6 or later: an older daemon rejects the action.",
+      "updated_at": 1790946706
+    },
+    {
+      "id": "r-credential-ui",
+      "name": "Windows Security prompts (credentials, Windows Hello)",
+      "match": [
+        {
+          "process": "CredentialUIBroker"
+        }
+      ],
+      "actions": [
+        "ignore"
+      ],
+      "enabled": true,
+      "notes": "The system credential prompt is born centred on the primary monitor and topmost. Managed, it became a floating window of the workspace under the pointer, was dragged to the other monitor and fought over its size for as long as it lived (684x550 asked, 570x459 taken at the other scale, 2026-10-02). Ignored, Windows keeps it where it put it and it shows on every workspace.",
+      "updated_at": 1790951291
+    },
+    {
+      "id": "r-akuwm-gui",
+      "name": "AkuWM settings window",
+      "enabled": true,
+      "match": [
+        {
+          "process": "akuwm-gui"
+        }
+      ],
+      "actions": [
+        "float"
+      ],
+      "notes": "sway-apps floats too; Hyper+S toggles it, the window hides on close",
+      "updated_at": 1790161765
+    }
+  ],
+  "shortcuts": [
+    {
+      "id": "k-u4x1yq",
+      "keys": "Hyper+T",
+      "kind": "app",
+      "app": "WindowsTerminal.exe",
+      "command": "wt.exe",
+      "category": "Apps",
+      "name": "WindowsTerminal",
+      "enabled": true,
+      "notes": "imported from hyper-desktops.ahk",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "k-q6frps",
+      "keys": "Hyper+R",
+      "kind": "app",
+      "app": "alacritty.exe",
+      "command": "%ProgramFiles%\\Alacritty\\alacritty.exe",
+      "category": "Apps",
+      "name": "alacritty",
+      "enabled": true,
+      "notes": "imported from hyper-desktops.ahk",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "k-dzflb3",
+      "keys": "Hyper+Z",
+      "kind": "app",
+      "app": "zen.exe",
+      "command": "%ProgramFiles%\\Zen Browser\\zen.exe",
+      "category": "Apps",
+      "name": "zen",
+      "enabled": true,
+      "notes": "imported from hyper-desktops.ahk",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "k-d2rjkt",
+      "keys": "Hyper+V",
+      "kind": "app",
+      "app": "vivaldi.exe",
+      "command": "%LOCALAPPDATA%\\Vivaldi\\Application\\vivaldi.exe",
+      "category": "Apps",
+      "name": "vivaldi",
+      "enabled": true,
+      "notes": "imported from hyper-desktops.ahk",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "k-kb4ila",
+      "keys": "Hyper+L",
+      "kind": "app",
+      "app": "Telegram.exe",
+      "command": "%APPDATA%\\Telegram Desktop\\Telegram.exe",
+      "category": "Apps",
+      "name": "Telegram",
+      "enabled": true,
+      "notes": "imported from hyper-desktops.ahk",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "k-l8p5dy",
+      "keys": "Hyper+D",
+      "kind": "app",
+      "app": "Obsidian.exe",
+      "command": "%LOCALAPPDATA%\\Programs\\Obsidian\\Obsidian.exe",
+      "category": "Apps",
+      "name": "Obsidian",
+      "enabled": true,
+      "notes": "imported from hyper-desktops.ahk",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "k-5cju00",
+      "keys": "Hyper+C",
+      "kind": "app",
+      "app": "Code.exe",
+      "command": "code",
+      "category": "Apps",
+      "name": "Code",
+      "enabled": true,
+      "notes": "imported from hyper-desktops.ahk",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "k-ecf2wv",
+      "keys": "Hyper+P",
+      "kind": "app",
+      "app": "Bitwarden.exe",
+      "command": "%LOCALAPPDATA%\\Programs\\Bitwarden\\Bitwarden.exe",
+      "category": "Apps",
+      "name": "Bitwarden",
+      "enabled": true,
+      "notes": "imported from hyper-desktops.ahk",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "k-4hqvly",
+      "keys": "Hyper+O",
+      "kind": "app",
+      "app": "Element.exe",
+      "command": "%LOCALAPPDATA%\\element-desktop\\Element.exe",
+      "category": "Apps",
+      "name": "Element",
+      "enabled": true,
+      "notes": "imported from hyper-desktops.ahk",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "k-b06gmb",
+      "keys": "Hyper+Y",
+      "kind": "app",
+      "app": "Spotify.exe",
+      "command": "%APPDATA%\\Spotify\\Spotify.exe",
+      "category": "Apps",
+      "name": "Spotify",
+      "enabled": true,
+      "notes": "imported from hyper-desktops.ahk",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "k-0mhg1c",
+      "keys": "Hyper+X",
+      "kind": "app",
+      "app": "CalculatorApp.exe",
+      "command": "calc",
+      "category": "Apps",
+      "name": "CalculatorApp",
+      "enabled": true,
+      "notes": "imported from hyper-desktops.ahk",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "k-cdjaao",
+      "keys": "Hyper+E",
+      "kind": "app",
+      "app": "explorer.exe",
+      "command": "explorer",
+      "category": "Apps",
+      "name": "explorer",
+      "enabled": true,
+      "notes": "imported from hyper-desktops.ahk",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "k-y3lgr9",
+      "keys": "Hyper+U",
+      "kind": "app",
+      "app": "dbeaver.exe",
+      "command": "%LOCALAPPDATA%\\DBeaver\\dbeaver.exe",
+      "category": "Apps",
+      "name": "dbeaver",
+      "enabled": true,
+      "notes": "imported from hyper-desktops.ahk",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "k-wm-left",
+      "keys": "Hyper+Left",
+      "kind": "wm",
+      "command": "focus --monitor 0",
+      "category": "Focus",
+      "name": "focus --monitor 0",
+      "enabled": true,
+      "notes": "sway: focus output left/right (main is left)",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-right",
+      "keys": "Hyper+Right",
+      "kind": "wm",
+      "command": "focus --monitor 1",
+      "category": "Focus",
+      "name": "focus --monitor 1",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-shift-left",
+      "keys": "Hyper+Shift+Left",
+      "kind": "wm",
+      "command": "move --workspace-in-direction left",
+      "category": "Move",
+      "name": "move --workspace-in-direction left",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-shift-right",
+      "keys": "Hyper+Shift+Right",
+      "kind": "wm",
+      "command": "move --workspace-in-direction right",
+      "category": "Move",
+      "name": "move --workspace-in-direction right",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-f",
+      "keys": "Hyper+F",
+      "kind": "wm",
+      "command": "toggle-fullscreen",
+      "category": "Layout",
+      "name": "toggle-fullscreen",
+      "enabled": true,
+      "notes": "sway: fullscreen toggle",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-shift-g",
+      "keys": "Hyper+Shift+G",
+      "kind": "wm",
+      "command": "toggle-fullscreen",
+      "category": "Layout",
+      "name": "toggle-fullscreen",
+      "enabled": true,
+      "notes": "sway: hyper+Shift+g, same thing",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-h",
+      "keys": "Hyper+H",
+      "kind": "wm",
+      "command": "focus --direction left",
+      "category": "Focus",
+      "name": "focus --direction left",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-j",
+      "keys": "Hyper+J",
+      "kind": "wm",
+      "command": "focus --direction down",
+      "category": "Focus",
+      "name": "focus --direction down",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-k",
+      "keys": "Hyper+K",
+      "kind": "wm",
+      "command": "focus --direction up",
+      "category": "Focus",
+      "name": "focus --direction up",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-question",
+      "keys": "Hyper+?",
+      "kind": "wm",
+      "command": "focus --direction right",
+      "category": "Focus",
+      "name": "focus --direction right",
+      "enabled": true,
+      "notes": "sway: hyper+question (hyper+l is Telegram)",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-shift-j",
+      "keys": "Hyper+Shift+J",
+      "kind": "wm",
+      "command": "move --direction left",
+      "category": "Move",
+      "name": "move --direction left",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-shift-k",
+      "keys": "Hyper+Shift+K",
+      "kind": "wm",
+      "command": "move --direction down",
+      "category": "Move",
+      "name": "move --direction down",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-shift-l",
+      "keys": "Hyper+Shift+L",
+      "kind": "wm",
+      "command": "move --direction up",
+      "category": "Move",
+      "name": "move --direction up",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-shift-semicolon",
+      "keys": "Hyper+Shift+;",
+      "kind": "wm",
+      "command": "move --direction right",
+      "category": "Move",
+      "name": "move --direction right",
+      "enabled": true,
+      "notes": "sway: hyper+colon",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-shift-u",
+      "keys": "Hyper+Shift+U",
+      "kind": "wm",
+      "command": "resize --width -5%",
+      "category": "Resize",
+      "name": "resize --width -5%",
+      "enabled": true,
+      "notes": "sway: resize shrink width 5 ppt",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-shift-p",
+      "keys": "Hyper+Shift+P",
+      "kind": "wm",
+      "command": "resize --width 5%",
+      "category": "Resize",
+      "name": "resize --width 5%",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-shift-i",
+      "keys": "Hyper+Shift+I",
+      "kind": "wm",
+      "command": "resize --height 5%",
+      "category": "Resize",
+      "name": "resize --height 5%",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-shift-o",
+      "keys": "Hyper+Shift+O",
+      "kind": "wm",
+      "command": "resize --height -5%",
+      "category": "Resize",
+      "name": "resize --height -5%",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-shift-f",
+      "keys": "Hyper+Shift+F",
+      "kind": "wm",
+      "command": "toggle-floating --centered=false",
+      "category": "Layout",
+      "name": "toggle-floating --centered=false",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-shift-space",
+      "keys": "Hyper+Shift+Space",
+      "kind": "wm",
+      "command": "toggle-floating --centered=false",
+      "category": "Layout",
+      "name": "toggle-floating --centered=false",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-shift-s",
+      "keys": "Hyper+Shift+S",
+      "kind": "wm",
+      "command": "toggle-sticky",
+      "category": "Layout",
+      "name": "toggle-sticky",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-shift-n",
+      "keys": "Hyper+Shift+N",
+      "kind": "wm",
+      "command": "toggle-tiling-direction",
+      "category": "Layout",
+      "name": "toggle-tiling-direction",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-wm-shift-minus",
+      "keys": "Hyper+Shift+-",
+      "kind": "wm",
+      "command": "set-minimized",
+      "category": "Layout",
+      "name": "set-minimized",
+      "enabled": true,
+      "notes": "from hyper-desktops.ahk",
+      "updated_at": 1790233000
+    },
+    {
+      "id": "k-sx-region",
+      "keys": "Hyper+Shift+C",
+      "kind": "exec",
+      "command": "\"%ProgramFiles%\\ShareX\\ShareX.exe\" -workflow \"Hyper+Shift+C\"",
+      "category": "Screenshots",
+      "name": "Screenshot of a region (ShareX)",
+      "enabled": true,
+      "notes": "ShareX cannot RegisterHotKey Ctrl+Alt+Shift+Win+<letter> (the Office key set), so the AutoHotkey owns the chord and runs the workflow",
+      "updated_at": 1790232000
+    },
+    {
+      "id": "k-palette",
+      "keys": "Hyper+Space",
+      "kind": "send",
+      "command": "#!{Space}",
+      "category": "System",
+      "name": "PowerToys Command Palette (rofi stand-in)",
+      "enabled": true,
+      "notes": "the palette's own hotkey is Win+Alt+Space; PowerToys Run is disabled",
+      "updated_at": 1790232000
+    },
+    {
+      "id": "k-sx-mon-edit",
+      "keys": "Hyper+Shift+X",
+      "kind": "exec",
+      "command": "\"%ProgramFiles%\\ShareX\\ShareX.exe\" -workflow \"Hyper+Shift+X\"",
+      "category": "Screenshots",
+      "name": "Screenshot of the monitor under the pointer, to the clipboard and the editor",
+      "enabled": true,
+      "notes": "ShareX workflow of the same name (Documents\\ShareX\\HotkeysConfig.json); bound in hyper-desktops.ahk until M3",
+      "updated_at": 1790082834
+    },
+    {
+      "id": "k-sx-mon-save",
+      "keys": "Hyper+Shift+Z",
+      "kind": "exec",
+      "command": "\"%ProgramFiles%\\ShareX\\ShareX.exe\" -workflow \"Hyper+Shift+Z\"",
+      "category": "Screenshots",
+      "name": "Screenshot of the monitor under the pointer, to the clipboard and a file",
+      "enabled": true,
+      "notes": "ShareX workflow of the same name (Documents\\ShareX\\HotkeysConfig.json); bound in hyper-desktops.ahk until M3",
+      "updated_at": 1790082834
+    },
+    {
+      "id": "k-wm-lower",
+      "keys": "Hyper+WheelDown",
+      "kind": "wm",
+      "command": "lower",
+      "category": "Windows",
+      "name": "Send the focused floating window behind the tiles",
+      "enabled": true,
+      "notes": "bound in hyper-desktops.ahk until M3",
+      "updated_at": 1790089522
+    },
+    {
+      "id": "k-wm-raise",
+      "keys": "Hyper+WheelUp",
+      "kind": "wm",
+      "command": "raise",
+      "category": "Windows",
+      "name": "Bring the focused floating window back over the tiles",
+      "enabled": true,
+      "notes": "bound in hyper-desktops.ahk until M3",
+      "updated_at": 1790089522
+    },
+    {
+      "id": "k-gui",
+      "keys": "Hyper+S",
+      "kind": "exec",
+      "command": "\"%LOCALAPPDATA%\\Programs\\AkuWM\\akuwm-gui.exe\" --toggle",
+      "category": "AkuWM",
+      "name": "AkuWM settings window (toggle)",
+      "enabled": true,
+      "notes": "sway's Hyper+S opens sway-apps; the window hides on close and this shows or hides it",
+      "updated_at": 1790160534
+    },
+    {
+      "id": "k-gui-monitors",
+      "keys": "Hyper+`",
+      "kind": "exec",
+      "command": "\"%LOCALAPPDATA%\\Programs\\AkuWM\\akuwm-gui.exe\" --section monitors",
+      "category": "AkuWM",
+      "name": "AkuWM settings: Monitors",
+      "enabled": true,
+      "notes": "sway's Hyper+` opens the monitors section",
+      "updated_at": 1790160534
+    },
+    {
+      "id": "k-bluetooth",
+      "keys": "Hyper+A",
+      "kind": "exec",
+      "command": "ms-settings:bluetooth",
+      "category": "System",
+      "name": "Bluetooth settings",
+      "enabled": true,
+      "notes": "sway's Hyper+A is blueman",
+      "updated_at": 1790161461
+    },
+    {
+      "id": "k-sound",
+      "keys": "Hyper+Shift+A",
+      "kind": "exec",
+      "command": "ms-settings:sound",
+      "category": "System",
+      "name": "Sound settings (output and input devices)",
+      "enabled": true,
+      "notes": "sway's Hyper+Shift+A is pavucontrol; the System > Sound page, not the volume flyout; the Git section's push was verified from here on 2026-10-01",
+      "updated_at": 1790161461
+    },
+    {
+      "id": "k-mic",
+      "keys": "Hyper+M",
+      "kind": "wm",
+      "command": "toggle-mic",
+      "category": "System",
+      "name": "Microphone mute (toggle)",
+      "enabled": true,
+      "notes": "the default capture device (console and communications roles) through Core Audio in the daemon; the AutoHotkey shows the reply's osd text (Microphone off / on) since Windows draws no sign of its own. Hyper+Shift+M stays Caps Lock off. Also the Zowie mouse's front side button: XButton2, bound statically in hyper-desktops.ahk (SWAY-25)",
+      "updated_at": 1791100000
+    }
+  ],
+  "startup": [
+    {
+      "id": "u-4je07j",
+      "name": "GlazeWM",
+      "command": "C:\\Users\\diego\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\GlazeWM.lnk",
+      "after": "now",
+      "delay_ms": 0,
+      "enabled": false,
+      "notes": "found in the Windows Startup folder; off because AkuWM replaces it",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "u-1sxd3o",
+      "name": "ShareX",
+      "command": "C:\\Users\\diego\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\ShareX.lnk",
+      "after": "now",
+      "delay_ms": 0,
+      "enabled": true,
+      "notes": "found in the Windows Startup folder",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "u-59wrl3",
+      "name": "Zebar",
+      "command": "C:\\Users\\diego\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Zebar.lnk",
+      "after": "ipc",
+      "delay_ms": 0,
+      "enabled": true,
+      "notes": "found in the Windows Startup folder",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "u-7tbgq4",
+      "name": "hyper-desktops",
+      "command": "C:\\Users\\diego\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\hyper-desktops.lnk",
+      "after": "now",
+      "delay_ms": 0,
+      "enabled": false,
+      "notes": "found in the Windows Startup folder; off because AkuWM replaces it",
+      "updated_at": 1789922518
+    },
+    {
+      "id": "u-gui",
+      "name": "AkuWM settings window (tray)",
+      "command": "\"%LOCALAPPDATA%\\Programs\\AkuWM\\akuwm-gui.exe\" --hidden",
+      "after": "ipc",
+      "delay_ms": 2000,
+      "enabled": true,
+      "notes": "starts hidden so the tray icon is there and Hyper+S answers at once",
+      "updated_at": 1790160534
+    }
+  ],
+  "apps": {
+    "catalogue": "../winget-packages.json"
+  },
+  "nodes": [
+    {
+      "id": "VPS_PROD",
+      "name": "VPS prod (Netcup)",
+      "profile": "VPS_PROD",
+      "ssh": "akunito@100.64.0.6:56777",
+      "daemons": [
+        "rootless"
+      ],
+      "sudo_rootful": false,
+      "prometheus_instance": "monitoring",
+      "order": 10,
+      "enabled": true,
+      "notes": "rootless docker; stacks in ~/.homelab",
+      "updated_at": 1790771033
+    },
+    {
+      "id": "NAS_PROD",
+      "name": "NAS (nas-aku)",
+      "profile": "NAS_PROD",
+      "ssh": "akunito@192.168.20.200",
+      "daemons": [
+        "rootful",
+        "rootless"
+      ],
+      "sudo_rootful": false,
+      "prometheus_instance": "nas",
+      "order": 20,
+      "enabled": true,
+      "notes": "sleeps 23:00-16:00; rootless = media, npm, monitoring",
+      "updated_at": 1790771033
+    },
+    {
+      "id": "DESK",
+      "name": "DESK (nixosaku)",
+      "profile": "DESK",
+      "ssh": "akunito@192.168.8.96",
+      "daemons": [
+        "rootful"
+      ],
+      "sudo_rootful": false,
+      "prometheus_instance": "desk",
+      "order": 30,
+      "enabled": true,
+      "notes": "nixosaku; from DESK_W11 it is another machine (192.168.8.96)",
+      "updated_at": 1790771033
+    },
+    {
+      "id": "LAPTOP_X13",
+      "name": "ThinkPad X13",
+      "profile": "LAPTOP_X13",
+      "ssh": "akunito@100.64.0.8",
+      "daemons": [
+        "rootful"
+      ],
+      "sudo_rootful": false,
+      "prometheus_instance": "x13",
+      "order": 40,
+      "enabled": true,
+      "notes": "",
+      "updated_at": 1790771033
+    },
+    {
+      "id": "LAPTOP_A",
+      "name": "Aga laptop",
+      "profile": "LAPTOP_A",
+      "ssh": "aga@192.168.8.78",
+      "daemons": [],
+      "sudo_rootful": false,
+      "prometheus_instance": "laptop_a",
+      "order": 50,
+      "enabled": true,
+      "notes": "no docker",
+      "updated_at": 1790771033
+    },
+    {
+      "id": "DESK_A",
+      "name": "Aga desk (nixosagadesk)",
+      "profile": "DESK_A",
+      "ssh": "aga@nixosagadesk",
+      "daemons": [],
+      "sudo_rootful": false,
+      "order": 60,
+      "enabled": true,
+      "notes": "hostname via Tailscale MagicDNS",
+      "updated_at": 1790771033
+    },
+    {
+      "id": "DESK_W11",
+      "name": "DESK_W11 (this machine, NixOS-WSL)",
+      "profile": "DESK_W11",
+      "ssh": "",
+      "daemons": [],
+      "sudo_rootful": false,
+      "order": 35,
+      "enabled": true,
+      "notes": "local: commands run in WSL through wsl.exe",
+      "updated_at": 1790771033
+    }
+  ],
+  "settings": {
+    "monitoring": {
+      "prometheus_node": "VPS_PROD",
+      "prometheus_url": "http://localhost:9090",
+      "grafana_url": "https://grafana.akunito.com"
+    }
+  }
+}

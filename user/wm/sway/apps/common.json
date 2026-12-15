@@ -1,0 +1,2200 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "r-1e1c188c",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "rofi"
+      },
+      "actions": [
+        "floating enable"
+      ],
+      "name": "rofi",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-b9aee650",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "kitty"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "kitty",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-45f5c6b3",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "kitty-ranger"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "kitty-ranger",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-f9e463e3",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "SwayBG+"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "SwayBG+",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-3c4eca67",
+      "kind": "for_window",
+      "criteria": {
+        "title": "^SwayBG[+]$"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "SwayBG+",
+      "enabled": true,
+      "notes": "AINF-338 2026-10-23: sway for_window title criteria are unanchored regexes re-matched on EVERY title change; 'Discover' floated+stickied Zen on the Jellyseerr 'Discover' page (and Vivaldi before). Anchored.",
+      "updated_at": 1792748851
+    },
+    {
+      "id": "r-2bb49f92",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "org.telegram.desktop"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "org.telegram.desktop",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-1c99887e",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "telegram-desktop"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "telegram-desktop",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-406c6d4b",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "bitwarden"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "bitwarden",
+      "enabled": true,
+      "notes": "",
+      "updated_at": 1788758126
+    },
+    {
+      "id": "r-efb40239",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "bitwarden-desktop"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "bitwarden-desktop",
+      "enabled": true,
+      "notes": "",
+      "updated_at": 1788757855
+    },
+    {
+      "id": "r-206d9c12",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "Bitwarden"
+      },
+      "actions": [
+        "floating disable",
+        "sticky disable"
+      ],
+      "name": "Bitwarden",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-0d68aab4",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "electron",
+        "title": "^Element"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "electron",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-fa656587",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "com.usebottles.bottles"
+      },
+      "actions": [
+        "floating enable"
+      ],
+      "name": "com.usebottles.bottles",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-aac2d656",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "swayfx-settings"
+      },
+      "actions": [
+        "floating enable"
+      ],
+      "name": "swayfx-settings",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-79742e3c",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "io.missioncenter.MissionCenter"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable",
+        "resize set 800 600"
+      ],
+      "name": "io.missioncenter.MissionCenter",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-3e1edc7e",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "lact"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "lact",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-48c623ec",
+      "kind": "for_window",
+      "criteria": {
+        "title": "^LACT$"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "LACT",
+      "enabled": true,
+      "notes": "AINF-338 2026-10-23: sway for_window title criteria are unanchored regexes re-matched on EVERY title change; 'Discover' floated+stickied Zen on the Jellyseerr 'Discover' page (and Vivaldi before). Anchored.",
+      "updated_at": 1792748851
+    },
+    {
+      "id": "r-b8e5793a",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "org.kde.discover"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "org.kde.discover",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-65e60a32",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "plasma-discover"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "plasma-discover",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-2a55681d",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "discover"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "discover",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-5b90bb52",
+      "kind": "for_window",
+      "criteria": {
+        "title": "^Discover$"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "Discover",
+      "enabled": true,
+      "notes": "AINF-338 2026-10-23: sway for_window title criteria are unanchored regexes re-matched on EVERY title change; 'Discover' floated+stickied Zen on the Jellyseerr 'Discover' page (and Vivaldi before). Anchored.",
+      "updated_at": 1792748851
+    },
+    {
+      "id": "r-c9e04e31",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "org.pulseaudio.pavucontrol"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "org.pulseaudio.pavucontrol",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-391987e3",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "org.kde.dolphin"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "org.kde.dolphin",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-650ccd46",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "blueman-manager"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "blueman-manager",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-0d1e59ee",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "org.gnome.Calculator"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "org.gnome.Calculator",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-f3c1d3b7",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "nwg-displays"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "nwg-displays",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-0521a889",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "dev.deedles.Trayscale"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "dev.deedles.Trayscale",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-fef3ac31",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "waypaper"
+      },
+      "actions": [
+        "floating enable",
+        "resize set 1200 800"
+      ],
+      "name": "waypaper",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-a8f5e5f8",
+      "kind": "for_window",
+      "criteria": {
+        "class": "SwayBG+"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "SwayBG+",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-fe115559",
+      "kind": "for_window",
+      "criteria": {
+        "class": "Spotify"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "Spotify",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-dc5fa555",
+      "kind": "for_window",
+      "criteria": {
+        "class": "lact"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "lact",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-6c81df63",
+      "kind": "for_window",
+      "criteria": {
+        "class": "LACT"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "LACT",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-22a20675",
+      "kind": "for_window",
+      "criteria": {
+        "class": "discover"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "discover",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-428172e8",
+      "kind": "for_window",
+      "criteria": {
+        "class": "Discover"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "Discover",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-a3b28652",
+      "kind": "for_window",
+      "criteria": {
+        "class": "plasma-discover"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "plasma-discover",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-af92dc8e",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "Alacritty"
+      },
+      "actions": [
+        "sticky enable",
+        "floating enable"
+      ],
+      "name": "Alacritty",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-fd134fa1",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "org.kde.kcalc"
+      },
+      "actions": [
+        "sticky enable"
+      ],
+      "name": "org.kde.kcalc",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-5e59fff2",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "kcalc"
+      },
+      "actions": [
+        "sticky enable"
+      ],
+      "name": "kcalc",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-64369609",
+      "kind": "assign",
+      "criteria": {
+        "app_id": "Vivaldi-flatpak"
+      },
+      "actions": [
+        "workspace number 11"
+      ],
+      "name": "assign Vivaldi-flatpak",
+      "enabled": true,
+      "notes": "",
+      "target": {
+        "monitor": "main",
+        "slot": 1
+      }
+    },
+    {
+      "id": "r-88febbb5",
+      "kind": "assign",
+      "criteria": {
+        "app_id": "com.vivaldi.Vivaldi"
+      },
+      "actions": [
+        "workspace number 11"
+      ],
+      "name": "assign com.vivaldi.Vivaldi",
+      "enabled": true,
+      "notes": "",
+      "target": {
+        "monitor": "main",
+        "slot": 1
+      }
+    },
+    {
+      "id": "r-ad5f7f52",
+      "kind": "assign",
+      "criteria": {
+        "app_id": "vivaldi"
+      },
+      "actions": [
+        "workspace number 11"
+      ],
+      "name": "assign vivaldi",
+      "enabled": true,
+      "notes": "",
+      "target": {
+        "monitor": "main",
+        "slot": 1
+      }
+    },
+    {
+      "id": "r-8ce722d7",
+      "kind": "assign",
+      "criteria": {
+        "app_id": "vivaldi-stable"
+      },
+      "actions": [
+        "workspace number 11"
+      ],
+      "name": "assign vivaldi-stable",
+      "enabled": true,
+      "notes": "",
+      "target": {
+        "monitor": "main",
+        "slot": 1
+      }
+    },
+    {
+      "id": "r-6ef9b838",
+      "kind": "assign",
+      "criteria": {
+        "app_id": "code"
+      },
+      "actions": [
+        "workspace number 12"
+      ],
+      "name": "assign code",
+      "enabled": true,
+      "notes": "",
+      "target": {
+        "monitor": "main",
+        "slot": 2
+      }
+    },
+    {
+      "id": "r-7581ac29",
+      "kind": "assign",
+      "criteria": {
+        "app_id": "^md\\.Obsidian$"
+      },
+      "actions": [
+        "workspace number 21"
+      ],
+      "name": "assign ^md\\.Obsidian$",
+      "enabled": true,
+      "notes": "",
+      "target": {
+        "monitor": "second",
+        "slot": 1
+      }
+    },
+    {
+      "id": "r-2d3aa982",
+      "kind": "assign",
+      "criteria": {
+        "app_id": "obsidian"
+      },
+      "actions": [
+        "workspace number 21"
+      ],
+      "name": "assign obsidian",
+      "enabled": true,
+      "notes": "",
+      "target": {
+        "monitor": "second",
+        "slot": 1
+      }
+    },
+    {
+      "id": "r-1473f577",
+      "kind": "assign",
+      "criteria": {
+        "app_id": "md.obsidian.Obsidian"
+      },
+      "actions": [
+        "workspace number 21"
+      ],
+      "name": "assign md.obsidian.Obsidian",
+      "enabled": true,
+      "notes": "",
+      "target": {
+        "monitor": "second",
+        "slot": 1
+      }
+    },
+    {
+      "id": "r-e4053193",
+      "kind": "assign",
+      "criteria": {
+        "app_id": "chromium"
+      },
+      "actions": [
+        "workspace number 22"
+      ],
+      "name": "assign chromium",
+      "enabled": true,
+      "notes": "",
+      "target": {
+        "monitor": "second",
+        "slot": 2
+      }
+    },
+    {
+      "id": "r-247c1d6a",
+      "kind": "assign",
+      "criteria": {
+        "app_id": "org.chromium.Chromium"
+      },
+      "actions": [
+        "workspace number 22"
+      ],
+      "name": "assign org.chromium.Chromium",
+      "enabled": true,
+      "notes": "",
+      "target": {
+        "monitor": "second",
+        "slot": 2
+      }
+    },
+    {
+      "id": "r-05c1988a",
+      "kind": "assign",
+      "criteria": {
+        "class": "chromium-browser"
+      },
+      "actions": [
+        "workspace number 22"
+      ],
+      "name": "assign chromium-browser",
+      "enabled": true,
+      "notes": "",
+      "target": {
+        "monitor": "second",
+        "slot": 2
+      }
+    },
+    {
+      "id": "r-c9504c86",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "alacritty"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "alacritty",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-0bc54270",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "spotify"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "spotify",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-ee00c8dd",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "nm-connection-editor"
+      },
+      "actions": [
+        "floating enable"
+      ],
+      "name": "nm-connection-editor",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-e7fe4669",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "swappy"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "swappy",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-18a1ed7e",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "swaync"
+      },
+      "actions": [
+        "floating enable"
+      ],
+      "name": "swaync",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-0273dfa6",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "gamescope"
+      },
+      "actions": [
+        "move container to output @gaming",
+        "focus",
+        "fullscreen enable",
+        "inhibit_idle focus"
+      ],
+      "name": "gamescope",
+      "enabled": true,
+      "notes": "SWAY-21: games go to the monitor tagged \"gaming\" and take focus BEFORE fullscreen (a launch from a portrait or side monitor otherwise lands there letterboxed; fullscreen first moved it to a hidden workspace of the target). Profiles without a gaming tag drop the move (State.resolve_rule)."
+    },
+    {
+      "id": "r-6854ff9d",
+      "kind": "for_window",
+      "criteria": {
+        "class": "gamescope"
+      },
+      "actions": [
+        "move container to output @gaming",
+        "focus",
+        "fullscreen enable",
+        "inhibit_idle focus"
+      ],
+      "name": "gamescope",
+      "enabled": true,
+      "notes": "SWAY-21: games go to the monitor tagged \"gaming\" and take focus BEFORE fullscreen (a launch from a portrait or side monitor otherwise lands there letterboxed; fullscreen first moved it to a hidden workspace of the target). Profiles without a gaming tag drop the move (State.resolve_rule)."
+    },
+    {
+      "id": "r-539f31cc",
+      "kind": "for_window",
+      "criteria": {
+        "class": "Gamescope"
+      },
+      "actions": [
+        "move container to output @gaming",
+        "focus",
+        "fullscreen enable",
+        "inhibit_idle focus"
+      ],
+      "name": "Gamescope",
+      "enabled": true,
+      "notes": "SWAY-21: games go to the monitor tagged \"gaming\" and take focus BEFORE fullscreen (a launch from a portrait or side monitor otherwise lands there letterboxed; fullscreen first moved it to a hidden workspace of the target). Profiles without a gaming tag drop the move (State.resolve_rule)."
+    },
+    {
+      "id": "r-f92deb27",
+      "kind": "no_focus",
+      "criteria": {
+        "app_id": "mako"
+      },
+      "actions": [],
+      "name": "no_focus mako",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-c7d9f37a",
+      "kind": "no_focus",
+      "criteria": {
+        "app_id": "swaync"
+      },
+      "actions": [],
+      "name": "no_focus swaync",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-251fed8a",
+      "kind": "no_focus",
+      "criteria": {
+        "app_id": "dunst"
+      },
+      "actions": [],
+      "name": "no_focus dunst",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-03ba4184",
+      "kind": "for_window",
+      "criteria": {
+        "class": "^steam_app_"
+      },
+      "actions": [
+        "move container to output @gaming",
+        "focus",
+        "inhibit_idle focus",
+        "fullscreen enable"
+      ],
+      "name": "^steam_app_",
+      "enabled": true,
+      "notes": "SWAY-21: games go to the monitor tagged \"gaming\" and take focus BEFORE fullscreen (a launch from a portrait or side monitor otherwise lands there letterboxed; fullscreen first moved it to a hidden workspace of the target). Profiles without a gaming tag drop the move (State.resolve_rule)."
+    },
+    {
+      "id": "r-be51f9c4",
+      "kind": "for_window",
+      "criteria": {
+        "class": "ModOrganizer"
+      },
+      "actions": [
+        "floating enable"
+      ],
+      "name": "ModOrganizer",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-8c60ddb0",
+      "kind": "for_window",
+      "criteria": {
+        "title": "^Mod Organizer"
+      },
+      "actions": [
+        "floating enable"
+      ],
+      "name": "Mod Organizer",
+      "enabled": true,
+      "notes": "AINF-338 2026-10-23: sway for_window title criteria are unanchored regexes re-matched on EVERY title change; 'Discover' floated+stickied Zen on the Jellyseerr 'Discover' page (and Vivaldi before). Anchored.",
+      "updated_at": 1792748851
+    },
+    {
+      "id": "r-f3b1cce1",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "org.kde.ksecretd"
+      },
+      "actions": [
+        "move to output \"DP-1\"",
+        "move to workspace number 1",
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "org.kde.ksecretd",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-199940b7",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "org.kde.kwalletd5"
+      },
+      "actions": [
+        "move to output \"DP-1\"",
+        "move to workspace number 1",
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "org.kde.kwalletd5",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-b8755857",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "org.kde.kwalletd6"
+      },
+      "actions": [
+        "move to output \"DP-1\"",
+        "move to workspace number 1",
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "org.kde.kwalletd6",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-c1a4da1f",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "kwallet-query"
+      },
+      "actions": [
+        "move to output \"DP-1\"",
+        "move to workspace number 1",
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "kwallet-query",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-e9c2fded",
+      "kind": "for_window",
+      "criteria": {
+        "title": "^KDE Wallet Service"
+      },
+      "actions": [
+        "move to output \"DP-1\"",
+        "move to workspace number 1",
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "KDE Wallet Service",
+      "enabled": true,
+      "notes": "AINF-338 2026-10-23: sway for_window title criteria are unanchored regexes re-matched on EVERY title change; 'Discover' floated+stickied Zen on the Jellyseerr 'Discover' page (and Vivaldi before). Anchored.",
+      "updated_at": 1792748851
+    },
+    {
+      "id": "r-d8a23e22",
+      "kind": "for_window",
+      "criteria": {
+        "title": "^KWallet"
+      },
+      "actions": [
+        "move to output \"DP-1\"",
+        "move to workspace number 1",
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "KWallet",
+      "enabled": true,
+      "notes": "AINF-338 2026-10-23: sway for_window title criteria are unanchored regexes re-matched on EVERY title change; 'Discover' floated+stickied Zen on the Jellyseerr 'Discover' page (and Vivaldi before). Anchored.",
+      "updated_at": 1792748851
+    },
+    {
+      "id": "r-0b975c8e",
+      "kind": "for_window",
+      "criteria": {
+        "title": "^kwallet"
+      },
+      "actions": [
+        "move to output \"DP-1\"",
+        "move to workspace number 1",
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "kwallet",
+      "enabled": true,
+      "notes": "AINF-338 2026-10-23: sway for_window title criteria are unanchored regexes re-matched on EVERY title change; 'Discover' floated+stickied Zen on the Jellyseerr 'Discover' page (and Vivaldi before). Anchored.",
+      "updated_at": 1792748851
+    },
+    {
+      "id": "r-33981026",
+      "kind": "for_window",
+      "criteria": {
+        "class": "kwalletmanager5"
+      },
+      "actions": [
+        "move to output \"DP-1\"",
+        "move to workspace number 1",
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "kwalletmanager5",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-d1191bee",
+      "kind": "for_window",
+      "criteria": {
+        "class": "kwalletmanager6"
+      },
+      "actions": [
+        "move to output \"DP-1\"",
+        "move to workspace number 1",
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "kwalletmanager6",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-0edbc252",
+      "kind": "for_window",
+      "criteria": {
+        "class": "KWalletManager"
+      },
+      "actions": [
+        "move to output \"DP-1\"",
+        "move to workspace number 1",
+        "floating enable",
+        "sticky enable"
+      ],
+      "name": "KWalletManager",
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "r-e680a94e",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "^dev\\.akunito\\.SwayApps$"
+      },
+      "actions": [
+        "floating enable",
+        "resize set 1500 950",
+        "move position center"
+      ],
+      "name": "sway-apps window",
+      "enabled": true,
+      "notes": ""
+    }
+  ],
+  "startup": [],
+  "monitors": [],
+  "settings": {},
+  "shortcuts": [
+    {
+      "id": "k-052d3931",
+      "keys": "Hyper+x",
+      "kind": "app",
+      "app_id": "org.gnome.Calculator",
+      "command": "gnome-calculator",
+      "name": "Calculator",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Apps",
+      "table": "prefix"
+    },
+    {
+      "id": "k-16f69fc2",
+      "keys": "Hyper+t",
+      "kind": "app",
+      "app_id": "kitty",
+      "command": "kitty",
+      "name": "Kitty",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Apps",
+      "table": "prefix"
+    },
+    {
+      "id": "k-06c59b41",
+      "keys": "Hyper+r",
+      "kind": "app",
+      "app_id": "Alacritty",
+      "command": "alacritty",
+      "name": "Alacritty",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Apps",
+      "table": "prefix"
+    },
+    {
+      "id": "k-a052d297",
+      "keys": "Hyper+l",
+      "kind": "app",
+      "app_id": "org.telegram.desktop",
+      "command": "Telegram",
+      "name": "Telegram",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Apps",
+      "table": "prefix"
+    },
+    {
+      "id": "k-67e5fb2d",
+      "keys": "Hyper+Shift+e",
+      "kind": "app",
+      "app_id": "kitty-ranger",
+      "command": "kitty --class kitty-ranger ranger",
+      "name": "Ranger (kitty)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Apps",
+      "table": "prefix"
+    },
+    {
+      "id": "k-09f1fe7d",
+      "keys": "Hyper+u",
+      "kind": "app",
+      "app_id": "io.dbeaver.DBeaverCommunity",
+      "command": "dbeaver",
+      "name": "DBeaver",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Apps",
+      "table": "prefix"
+    },
+    {
+      "id": "k-96afece9",
+      "keys": "Hyper+z",
+      "kind": "app",
+      "app_id": "zen-beta",
+      "command": "zen-beta",
+      "name": "Zen Browser",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Apps",
+      "table": "prefix"
+    },
+    {
+      "id": "k-880fecf6",
+      "keys": "Hyper+a",
+      "kind": "app",
+      "app_id": "blueman-manager",
+      "command": "blueman-manager",
+      "name": "Bluetooth manager",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Tools",
+      "table": "prefix"
+    },
+    {
+      "id": "k-7c9ffa8c",
+      "keys": "Hyper+d",
+      "kind": "app",
+      "app_id": "md.Obsidian",
+      "command": "obsidian --no-sandbox --ozone-platform=wayland --ozone-platform-hint=auto --enable-features=UseOzonePlatform,WaylandWindowDecorations",
+      "name": "Obsidian",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Apps",
+      "table": "prefix"
+    },
+    {
+      "id": "k-55f5c620",
+      "keys": "Hyper+v",
+      "kind": "app",
+      "app_id": "vivaldi-stable",
+      "command": "vivaldi",
+      "name": "Vivaldi",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Apps",
+      "table": "prefix"
+    },
+    {
+      "id": "k-6fccd600",
+      "keys": "Hyper+y",
+      "kind": "app",
+      "app_id": "spotify",
+      "command": "spotify --enable-features=UseOzonePlatform --ozone-platform=wayland",
+      "name": "Spotify",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Apps",
+      "table": "prefix"
+    },
+    {
+      "id": "k-f9f9db61",
+      "keys": "Hyper+n",
+      "kind": "app",
+      "app_id": "nwg-look",
+      "command": "nwg-look",
+      "name": "nwg-look",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Tools",
+      "table": "prefix"
+    },
+    {
+      "id": "k-9cd45ecc",
+      "keys": "Hyper+p",
+      "kind": "app",
+      "app_id": "Bitwarden",
+      "command": "bitwarden",
+      "name": "Bitwarden",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Apps",
+      "table": "prefix"
+    },
+    {
+      "id": "k-09430cd7",
+      "keys": "Hyper+c",
+      "kind": "app",
+      "app_id": "code",
+      "command": "code --enable-features=UseOzonePlatform,WaylandWindowDecorations --ozone-platform-hint=auto --unity-launch",
+      "name": "VS Code",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Apps",
+      "table": "prefix"
+    },
+    {
+      "id": "k-c03717e9",
+      "keys": "Hyper+m",
+      "kind": "app",
+      "app_id": "io.missioncenter.MissionCenter",
+      "command": "missioncenter",
+      "name": "Mission Center",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Tools",
+      "table": "prefix"
+    },
+    {
+      "id": "k-87b631ae",
+      "keys": "Hyper+b",
+      "kind": "app",
+      "app_id": "com.usebottles.bottles",
+      "command": "bottles",
+      "name": "Bottles",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Apps",
+      "table": "prefix"
+    },
+    {
+      "id": "k-e85a57b9",
+      "keys": "Hyper+Shift+a",
+      "kind": "app",
+      "app_id": "org.pulseaudio.pavucontrol",
+      "command": "pavucontrol",
+      "name": "Pavucontrol",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Tools",
+      "table": "prefix"
+    },
+    {
+      "id": "k-bba826a2",
+      "keys": "Hyper+o",
+      "kind": "app",
+      "app_id": "title:^Element",
+      "command": "element-desktop --password-store=kwallet5",
+      "name": "Element",
+      "enabled": false,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Apps",
+      "table": "prefix"
+    },
+    {
+      "id": "k-dfae0914",
+      "keys": "Hyper+Shift+t",
+      "kind": "app",
+      "app_id": "dev.deedles.Trayscale",
+      "command": "trayscale",
+      "name": "Trayscale",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Tools",
+      "table": "prefix"
+    },
+    {
+      "id": "k-63351f55",
+      "keys": "Hyper+e",
+      "kind": "app",
+      "app_id": "org.kde.dolphin",
+      "command": "dolphin",
+      "name": "Dolphin",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "seeded 2026-09-07 from swayfx-config.nix",
+      "updated_at": 0,
+      "category": "Apps",
+      "table": "prefix"
+    },
+    {
+      "id": "k-4e5e56d3",
+      "keys": "Hyper+F9",
+      "kind": "exec",
+      "app_id": "",
+      "command": "swaymsg '[app_id=gamescope] fullscreen enable' 2>/dev/null; swaymsg '[class=gamescope] fullscreen enable' 2>/dev/null; swaymsg '[class=Gamescope] fullscreen enable' 2>/dev/null",
+      "name": "Gamescope: force fullscreen",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Gaming",
+      "table": "prefix",
+      "notes": "Gaming recovery: gamescope loses fullscreen after an output evacuate/return; this puts it back (also works when the window is off-screen).",
+      "updated_at": 0
+    },
+    {
+      "id": "k-11446533",
+      "keys": "e",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "split-window -h -c \"#{pane_current_path}\"",
+      "name": "Split vertical",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "prefix",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-61a937fe",
+      "keys": "r",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "split-window -v -c \"#{pane_current_path}\"",
+      "name": "Split horizontal",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "prefix",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-ba62423d",
+      "keys": "t",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "new-window -a -c \"#{pane_current_path}\"",
+      "name": "New window",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "prefix",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-62daf643",
+      "keys": "w",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "next-window",
+      "name": "Next window",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "prefix",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-5da3125c",
+      "keys": "q",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "previous-window",
+      "name": "Previous window",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "prefix",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-b992e028",
+      "keys": "2",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "command-prompt -I \"#W\" \"rename-window '%%'\"",
+      "name": "Rename window",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "prefix",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-2711346a",
+      "keys": "z",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "kill-window",
+      "name": "Close window",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "prefix",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-b6fb63b0",
+      "keys": "x",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "kill-pane",
+      "name": "Close pane",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "prefix",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-fda20693",
+      "keys": "j",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "select-pane -L",
+      "name": "Pane left",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "prefix",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-8de19b6e",
+      "keys": "k",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "select-pane -D",
+      "name": "Pane down",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "prefix",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-84d995d8",
+      "keys": "l",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "select-pane -U",
+      "name": "Pane up",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "prefix",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-15ac9fd1",
+      "keys": "\\;",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "select-pane -R",
+      "name": "Pane right",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "prefix",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-4ef3c6f8",
+      "keys": "[",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "copy-mode",
+      "name": "Copy mode",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "prefix",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-56fb7765",
+      "keys": "]",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "paste-buffer",
+      "name": "Paste",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "prefix",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-33b1b4f9",
+      "keys": "C-M-e",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "split-window -h -c \"#{pane_current_path}\"",
+      "name": "Split vertical (fast)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "root",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-b1bbfb83",
+      "keys": "C-M-r",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "split-window -v -c \"#{pane_current_path}\"",
+      "name": "Split horizontal (fast)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "root",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-2f7079bf",
+      "keys": "C-M-t",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "new-window -a -c \"#{pane_current_path}\"",
+      "name": "New window (fast)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "root",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-19a826c7",
+      "keys": "C-M-w",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "next-window",
+      "name": "Next window (fast)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "root",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-5c0336b3",
+      "keys": "C-M-q",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "previous-window",
+      "name": "Previous window (fast)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "root",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-906183e7",
+      "keys": "C-M-y",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "command-prompt -I \"#W\" \"rename-window '%%'\"",
+      "name": "Rename window (fast)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "root",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-109e7655",
+      "keys": "C-M-z",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "kill-window",
+      "name": "Close window (fast)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "root",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-70776278",
+      "keys": "C-M-x",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "kill-pane",
+      "name": "Close pane (fast)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "root",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-dc2d3fd3",
+      "keys": "C-M-d",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "copy-mode",
+      "name": "Scroll up (copy mode)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "root",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-5af3aece",
+      "keys": "C-M-s",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "copy-mode -u",
+      "name": "Scroll page up",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "root",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-20c28695",
+      "keys": "C-Up",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "copy-mode \\; send-keys -X scroll-up",
+      "name": "Scroll up",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "root",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-615584aa",
+      "keys": "C-Down",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "copy-mode \\; send-keys -X scroll-down",
+      "name": "Scroll down",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "root",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-b518be2a",
+      "keys": "C-M-[",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "copy-mode",
+      "name": "Copy mode (fast)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "root",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-489ce360",
+      "keys": "C-M-]",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "paste-buffer",
+      "name": "Paste (fast)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "root",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-d392b53d",
+      "keys": "C-M-p",
+      "kind": "tmux",
+      "app_id": "",
+      "command": "copy-mode \\; send-keys /",
+      "name": "Copycat search",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Terminal",
+      "table": "root",
+      "notes": "seeded 2026-09-07 from tmux.nix",
+      "updated_at": 0
+    },
+    {
+      "id": "k-76a6eb99",
+      "keys": "Hyper+Shift+b",
+      "kind": "app",
+      "app_id": "waypaper",
+      "command": "waypaper",
+      "name": "Wallpaper (waypaper)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Tools",
+      "table": "prefix",
+      "notes": "migrated 2026-09-07 from nix (was a plain exec; app-toggle focuses an open window instead of starting a second one)",
+      "updated_at": 0
+    },
+    {
+      "id": "k-ae21cdd9",
+      "keys": "Hyper+Shift+d",
+      "kind": "app",
+      "app_id": "nwg-displays",
+      "command": "nwg-displays",
+      "name": "Displays (nwg-displays)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "category": "Tools",
+      "table": "prefix",
+      "notes": "migrated 2026-09-07 from nix (was a plain exec; app-toggle focuses an open window instead of starting a second one)",
+      "updated_at": 0
+    },
+    {
+      "id": "k-e781823c",
+      "keys": "Hyper+Shift+y",
+      "kind": "sway",
+      "app_id": "",
+      "command": "nop sway-apps bring offscreen",
+      "name": "Bring off-screen windows here",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "SWAY-10: floating windows overlapping every output by < 24 px (either axis) move into the focused output, size kept (trimmed only if larger). Handled by the sway-apps watch daemon (binding event), no process start.",
+      "category": "Windows",
+      "table": "prefix",
+      "updated_at": 1791963155
+    },
+    {
+      "id": "k-d420dc90",
+      "keys": "Hyper+Shift+z",
+      "kind": "sway",
+      "app_id": "",
+      "command": "nop sway-apps bring all",
+      "name": "Bring all windows here / send them back",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "SWAY-10: AkuWM fetch-windows toggle. 1st press lends every window of the other outputs' workspaces to this output's visible workspace; 2nd press returns those still where the loan put it. Loans also return when their screen is replugged.",
+      "category": "Windows",
+      "table": "prefix",
+      "updated_at": 1791963155
+    },
+    {
+      "id": "k-7661615f",
+      "keys": "Hyper+Shift+F12",
+      "kind": "exec",
+      "app_id": "",
+      "command": "mic-toggle",
+      "name": "Microphone mute (toggle)",
+      "enabled": true,
+      "release": false,
+      "locked": true,
+      "override": false,
+      "notes": "Default capture source mute + \"Micro ON/MUTED\" notification (scripts/mic-toggle.sh). Sent by the mouse's front side button through keyd (keyd-devices.json device mouse: Zowie mouse2, spare DeathAdder V3 firmware Hyper+M, only that device's; W11: AkuWM k-mic); the keyboard's Hyper+M stays Mission Center.",
+      "category": "System",
+      "table": "prefix",
+      "updated_at": 1792064986
+    }
+  ],
+  "tools": [
+    {
+      "id": "t-6f968c59",
+      "name": "Wallpaper",
+      "command": "waypaper",
+      "app_id": "waypaper",
+      "icon": "preferences-desktop-wallpaper-symbolic",
+      "order": 10,
+      "enabled": true,
+      "notes": "seeded 2026-09-07",
+      "updated_at": 0
+    },
+    {
+      "id": "t-f0034498",
+      "name": "Displays",
+      "command": "nwg-displays",
+      "app_id": "nwg-displays",
+      "icon": "video-display-symbolic",
+      "order": 20,
+      "enabled": true,
+      "notes": "seeded 2026-09-07",
+      "updated_at": 0
+    },
+    {
+      "id": "t-9a549fa8",
+      "name": "Tailscale",
+      "command": "trayscale",
+      "app_id": "dev.deedles.Trayscale",
+      "icon": "network-vpn-symbolic",
+      "order": 30,
+      "enabled": true,
+      "notes": "seeded 2026-09-07",
+      "updated_at": 0
+    },
+    {
+      "id": "t-4402e00d",
+      "name": "Audio",
+      "command": "pavucontrol",
+      "app_id": "org.pulseaudio.pavucontrol",
+      "icon": "audio-volume-high-symbolic",
+      "order": 40,
+      "enabled": true,
+      "notes": "seeded 2026-09-07",
+      "updated_at": 0
+    },
+    {
+      "id": "t-0ab1554e",
+      "name": "Bluetooth",
+      "command": "blueman-manager",
+      "app_id": "blueman-manager",
+      "icon": "bluetooth-symbolic",
+      "order": 50,
+      "enabled": true,
+      "notes": "seeded 2026-09-07",
+      "updated_at": 0
+    },
+    {
+      "id": "t-8c446ce8",
+      "name": "Network",
+      "command": "nm-connection-editor",
+      "app_id": "nm-connection-editor",
+      "icon": "network-wired-symbolic",
+      "order": 60,
+      "enabled": true,
+      "notes": "seeded 2026-09-07",
+      "updated_at": 0
+    },
+    {
+      "id": "t-badd23c4",
+      "name": "Online accounts",
+      "command": "~/.config/sway/scripts/online-accounts-launch.sh",
+      "app_id": "gnome-control-center",
+      "icon": "preferences-system-sharing-symbolic",
+      "order": 70,
+      "enabled": true,
+      "notes": "seeded 2026-09-07",
+      "updated_at": 0
+    },
+    {
+      "id": "t-225159d6",
+      "name": "GPU (LACT)",
+      "command": "lact gui",
+      "app_id": "io.github.ilya_zlobintsev.LACT",
+      "icon": "computer-symbolic",
+      "order": 80,
+      "enabled": true,
+      "notes": "seeded 2026-09-07",
+      "updated_at": 0
+    },
+    {
+      "id": "t-75de19c5",
+      "name": "Mission Center",
+      "command": "missioncenter",
+      "app_id": "io.missioncenter.MissionCenter",
+      "icon": "utilities-system-monitor-symbolic",
+      "order": 90,
+      "enabled": true,
+      "notes": "seeded 2026-09-07",
+      "updated_at": 0
+    },
+    {
+      "id": "t-c418e1ff",
+      "name": "Flatseal",
+      "command": "flatpak run com.github.tchx84.Flatseal",
+      "app_id": "com.github.tchx84.Flatseal",
+      "icon": "application-x-addon-symbolic",
+      "order": 100,
+      "enabled": true,
+      "notes": "seeded 2026-09-07",
+      "updated_at": 0
+    },
+    {
+      "id": "t-9459d601",
+      "name": "Look (GTK themes)",
+      "command": "nwg-look",
+      "app_id": "nwg-look",
+      "icon": "preferences-desktop-theme-symbolic",
+      "order": 110,
+      "enabled": true,
+      "notes": "seeded 2026-09-07",
+      "updated_at": 0
+    },
+    {
+      "id": "t-06cccee3",
+      "name": "btop",
+      "command": "kitty --class btop -e btop",
+      "app_id": "btop",
+      "icon": "utilities-system-monitor-symbolic",
+      "order": 85,
+      "enabled": true,
+      "notes": "system monitor in a kitty window (app_id btop)",
+      "updated_at": 1788761162
+    },
+    {
+      "id": "t-f5bc012c",
+      "name": "btop (root)",
+      "command": "kitty --class btop-root -e sudo btop",
+      "app_id": "btop-root",
+      "icon": "utilities-system-monitor-symbolic",
+      "order": 86,
+      "enabled": true,
+      "notes": "sudo prompts inside the terminal",
+      "updated_at": 1788761166
+    }
+  ],
+  "nodes": [
+    {
+      "id": "VPS_PROD",
+      "name": "VPS prod (Netcup)",
+      "profile": "VPS_PROD",
+      "ssh": "akunito@100.64.0.6:56777",
+      "daemons": [
+        "rootless"
+      ],
+      "prometheus_instance": "monitoring",
+      "order": 10,
+      "notes": "rootless docker; stacks in ~/.homelab",
+      "sudo_rootful": false,
+      "enabled": true,
+      "updated_at": 0
+    },
+    {
+      "id": "NAS_PROD",
+      "name": "NAS (nas-aku)",
+      "profile": "NAS_PROD",
+      "ssh": "akunito@192.168.20.200",
+      "daemons": [
+        "rootful",
+        "rootless"
+      ],
+      "prometheus_instance": "nas",
+      "order": 20,
+      "notes": "sleeps 23:00-16:00; rootless = media, npm, monitoring",
+      "sudo_rootful": false,
+      "enabled": true,
+      "updated_at": 0
+    },
+    {
+      "id": "DESK",
+      "name": "DESK (nixosaku)",
+      "profile": "DESK",
+      "ssh": "",
+      "daemons": [
+        "rootful"
+      ],
+      "prometheus_instance": "desk",
+      "order": 30,
+      "notes": "this machine when running on DESK",
+      "sudo_rootful": false,
+      "enabled": true,
+      "updated_at": 0
+    },
+    {
+      "id": "LAPTOP_X13",
+      "name": "ThinkPad X13",
+      "profile": "LAPTOP_X13",
+      "ssh": "akunito@100.64.0.8",
+      "daemons": [
+        "rootful"
+      ],
+      "sudo_rootful": false,
+      "prometheus_instance": "x13",
+      "enabled": true,
+      "order": 40,
+      "notes": "",
+      "updated_at": 1788770013
+    },
+    {
+      "id": "LAPTOP_A",
+      "name": "Aga laptop",
+      "profile": "LAPTOP_A",
+      "ssh": "aga@192.168.8.78",
+      "daemons": [],
+      "prometheus_instance": "laptop_a",
+      "order": 50,
+      "notes": "no docker",
+      "sudo_rootful": false,
+      "enabled": true,
+      "updated_at": 0
+    },
+    {
+      "id": "DESK_A",
+      "name": "Aga desk (nixosagadesk)",
+      "profile": "DESK_A",
+      "ssh": "aga@nixosagadesk",
+      "daemons": [],
+      "order": 60,
+      "notes": "hostname via Tailscale MagicDNS",
+      "sudo_rootful": false,
+      "enabled": true,
+      "updated_at": 0
+    }
+  ]
+}

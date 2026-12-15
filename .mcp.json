@@ -1,0 +1,53 @@
+{
+  "mcpServers": {
+    "plane": {
+      "type": "stdio",
+      "command": "${HOME}/.nix-profile/bin/claude-mcp",
+      "args": [
+        "plane"
+      ]
+    },
+    "grafana": {
+      "type": "stdio",
+      "command": "${HOME}/.nix-profile/bin/claude-mcp",
+      "args": [
+        "grafana"
+      ]
+    },
+    "n8n": {
+      "type": "stdio",
+      "command": "${HOME}/.nix-profile/bin/claude-mcp",
+      "args": [
+        "n8n"
+      ]
+    },
+    "jellyseerr": {
+      "type": "stdio",
+      "command": "${HOME}/.nix-profile/bin/claude-mcp",
+      "args": [
+        "jellyseerr"
+      ]
+    },
+    "plane-inventory": {
+      "type": "stdio",
+      "command": "${HOME}/.nix-profile/bin/claude-mcp",
+      "args": [
+        "plane-inventory"
+      ]
+    },
+    "babybuddy": {
+      "type": "stdio",
+      "command": "${HOME}/.nix-profile/bin/claude-mcp",
+      "args": [
+        "babybuddy"
+      ]
+    },
+    "brave": {
+      "type": "stdio",
+      "command": "${HOME}/.nix-profile/bin/claude-mcp",
+      "args": [
+        "brave"
+      ]
+    }
+  }
+}

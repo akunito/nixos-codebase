@@ -1,0 +1,45 @@
+# NPM (Nginx Proxy Manager) - TrueNAS Docker (ROOTLESS daemon)
+# Reverse proxy on bridge network with port mapping on host 192.168.20.200
+#
+# Previously used macvlan (192.168.20.201) — migrated to bridge networking.
+# NPM sits alone on npm_default (verified 2026-10-28): proxy hosts forward to 192.168.20.200:<port>
+# (loopback-only services → 10.0.2.2:<port>, host loopback, since 2026-10-30), not to container names.
+
+services:
+  npm:
+    # Pinned (AINF-521, 2026-10-28): the edge proxy for every NAS host — a bare `compose pull` must not jump versions unreviewed. Bump via /update-services-pinned.
+    image: jc21/nginx-proxy-manager:2.16.0@sha256:4393e642e233e5efd5adeb7f10918d4aaea71c9ed875b94190273fc8e87f9594
+    container_name: nginx-proxy-manager
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "127.0.0.1:81:81" # admin: NAS loopback only (AINF-521); scripts/npm-api.sh reaches it through an ssh tunnel
+    volumes:
+      - ./data:/data
+      - ./letsencrypt:/etc/letsencrypt
+      - ./log-proxy.conf:/etc/nginx/conf.d/include/log-proxy.conf # query-free log formats (AINF-519); NOT :ro — 2.16 chowns include/* at start and a ro mount aborts s6 prepare (measured 2026-10-28)
+    environment:
+      TZ: Europe/Warsaw
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE, NET_BIND_SERVICE]
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:81 || exit 1"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+networks:
+  default:
+    # explicit so tinyauth's `external: npm_default` never depends on compose's implicit project-network name (AINF-518)
+    name: npm_default

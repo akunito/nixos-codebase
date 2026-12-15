@@ -1,0 +1,109 @@
+# ============================================================================
+# Git Attributes for NixOS Configuration Repository
+# ============================================================================
+#
+# This file configures how git handles specific files during merges and diffs.
+#
+# ============================================================================
+
+# Unified flake files: keep local flake.lock during pulls/merges to avoid
+# conflicts between machines running different Nix versions.
+# flake.nix is now a unified file shared across all profiles.
+#
+# merge=ours: During merge, always use our version (ignore incoming changes)
+flake.lock merge=ours
+
+# ============================================================================
+# Git-Crypt Encrypted Files
+# ============================================================================
+# Secrets directory - all .nix and .txt files encrypted
+secrets/*.nix filter=git-crypt diff=git-crypt
+secrets/*.txt filter=git-crypt diff=git-crypt
+secrets/vps/** filter=git-crypt diff=git-crypt
+
+# Exclude template files from encryption (they're public)
+secrets/*.template !filter !diff
+
+# Infrastructure internal documentation (sensitive details)
+docs/akunito/infrastructure/INFRASTRUCTURE_INTERNAL.md filter=git-crypt diff=git-crypt
+
+# TrueNAS migration doc contains iSCSI CHAP credentials
+docs/akunito/infrastructure/truenas-migration-complete.md filter=git-crypt diff=git-crypt
+
+# Media stack documentation (service details, provider accounts, API structure)
+docs/akunito/infrastructure/services/media-stack.md filter=git-crypt diff=git-crypt
+
+# Personal gaming / project-plan / research / finance docs (repo is PUBLIC).
+# git-crypt hides contents, NOT file names.
+docs/akunito/gaming/** filter=git-crypt diff=git-crypt
+docs/akunito/plans/** filter=git-crypt diff=git-crypt
+docs/akunito/research/** filter=git-crypt diff=git-crypt
+docs/akunito/finance/** filter=git-crypt diff=git-crypt
+docs/akunito/ai/** filter=git-crypt diff=git-crypt
+
+# OpenClaw finance skill (personal financial data)
+templates/openclaw/workspace/skills/finance/SKILL.md filter=git-crypt diff=git-crypt
+templates/openclaw/workspace/skills/finance/PROCEDURES.md filter=git-crypt diff=git-crypt
+templates/openclaw/workspace/skills/finance/CONTEXT.md filter=git-crypt diff=git-crypt
+docs/akunito/infrastructure/services/openclaw/finance-system.md filter=git-crypt diff=git-crypt
+
+# Finance-tagger .env (credentials, session key)
+templates/finance-tagger/.env filter=git-crypt diff=git-crypt
+
+# Deploy config with public IPs (VPS entries)
+deploy-servers-private.conf filter=git-crypt diff=git-crypt
+
+# AINF-644 P2: private parts of profiles that already need secrets/domains.nix (merged by lib/import-private.nix)
+profiles/*-private.nix filter=git-crypt diff=git-crypt
+
+# Published guides — personal reference documents served on
+# guides.local.akunito.com. The repo is public, so the whole directory is
+# encrypted. Note git-crypt hides contents, NOT file names.
+# See docs/guides/README.md before adding anything here.
+docs/guides/** filter=git-crypt diff=git-crypt
+
+# Working directory: drafts, generators and anything that rewrites files.
+# Tracked (so it syncs between machines and survives a session) but encrypted,
+# because the repo is public. Not served by nginx — that is docs/guides only.
+# `local/` is NOT this: .gitignore drops it, so it is never committed at all.
+# See workbench/README.md.
+workbench/** filter=git-crypt diff=git-crypt
+
+# Places where keys tend to land sooner or later (AINF-480, 2026-10-23, after a history purge found a
+# Nextcloud token in scripts/*/config.py, a password in .claude/commands and credentials in plans).
+# Encrypted whole so nobody has to remember: Claude session plans and slash commands, the
+# infrastructure docs, script configs and env files (.env.example / .env.template stay plaintext).
+.claude/plans/** filter=git-crypt diff=git-crypt
+.claude/commands/** filter=git-crypt diff=git-crypt
+docs/akunito/infrastructure/** filter=git-crypt diff=git-crypt
+scripts/**/config.* filter=git-crypt diff=git-crypt
+.env filter=git-crypt diff=git-crypt
+*.env filter=git-crypt diff=git-crypt
+
+# Added 2026-12-07 for personal notes that must not be public.
+# Only paths that NO Nix evaluation reads: Aga's machines (LAPTOP_A, DESK_A, DESK_A_AKU) evaluate a LOCKED checkout,
+# so anything they import or readFile (profiles/, system/, lib/, user/app/claude-code/, sway apps/scripts, themes/,
+# assets/, most of scripts/) must stay plaintext — redact there instead.
+#   .claude/reference: AI operating notes with personal context (read only by Claude; a locked
+#     checkout just loses that context)
+#   docs/handoffs, docs/future: free-form session notes and stale plans
+#   templates/openclaw/workspace: assistant persona + MEMORY.md that accumulates personal facts (openclaw.nix uses only *.py)
+#   opencode/instructions.md: read at run time by path on DESK and X13 only (both unlocked)
+#   scripts/*-to-*/*.json: migration exports/state with third-party data; read and written only by those
+#     finished migration scripts (their config.py is encrypted too), run by hand on unlocked machines
+#   docs/*.private.md: index of the encrypted docs, written by scripts/generate_docs_index.py
+.claude/reference/** filter=git-crypt diff=git-crypt
+docs/handoffs/** filter=git-crypt diff=git-crypt
+docs/future/** filter=git-crypt diff=git-crypt
+templates/openclaw/workspace/** filter=git-crypt diff=git-crypt
+user/app/opencode/instructions.md filter=git-crypt diff=git-crypt
+scripts/*-to-*/*.json filter=git-crypt diff=git-crypt
+docs/*.private.md filter=git-crypt diff=git-crypt
+
+# ============================================================================
+# Belt-and-Suspenders: File types that must always be encrypted if tracked
+# ============================================================================
+*.p12 filter=git-crypt diff=git-crypt
+*.pfx filter=git-crypt diff=git-crypt
+*.keystore filter=git-crypt diff=git-crypt
+*.jks filter=git-crypt diff=git-crypt

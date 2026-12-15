@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# The commit that `git merge` makes itself runs this hook, never pre-commit (githooks(5)), so a clean
+# merge went in unscanned (re-review 2026-11-21). Same scan. A false positive leaves the merge in
+# progress: `git commit --no-verify` finishes it. install.sh only fast-forwards, so no deploy path
+# makes merge commits.
+exec "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/pre-commit" "$@"

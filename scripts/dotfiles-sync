@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# dotfiles-sync — bring the checkout up to origin/main WITHOUT touching anyone's uncommitted work
+# (AINF-505 phase 2, design docs/akunito/plans/nix-build-farm-vps-v2.md §2.3).
+#
+# Several Claude sessions share ~/.dotfiles (one index, one working tree). The only automatic writer
+# of main is the farm's weekly flake.lock commit, so integration is reduced to three safe levels:
+#   0  origin/main is an ancestor of HEAD          → nothing (remind about unpushed commits)
+#   1  HEAD is an ancestor of origin/main          → git merge --ff-only (git itself refuses if a path
+#                                                     that changes is dirty/staged: then banner)
+#   2  diverged, remote-only commits touch ONLY flake.lock and local commits never touch it →
+#      rebuild the local commits on top of origin/main with plumbing (temp index, update-ref with the
+#      old value) and restore flake.lock in index + worktree: the ONLY path the shared tree sees change
+#   3  anything else                                → no action, banner (human decides)
+# Forced lock rollout (scripts/lock-rollout, AINF-637 plan §4.5), before the levels:
+#   - flake.lock modified here, identical to origin/main's, index == HEAD for it (DESK after lock-rollout pushed the lock
+#     it already runs): the index entry is set to the incoming blob, so the fast-forward / level 2 go through (a plain
+#     ff-only refuses a dirty path even when it equals the incoming one, measured); a failed ff puts the entry back
+#   - marker <gitdir>/lock-rollout/state: worktree lock == its candidate while main's lock is neither the candidate nor the
+#     one the rollout started from (revert, weekly bump), or the marker is > 48 h old and main never took the candidate →
+#     HEAD's lock back into the worktree, marker dropped; DESK keeps RUNNING the candidate until its next deploy
+# Never: reset --hard, stash, checkout <branch>, pull, rebase (they rewrite the shared tree/index).
+# Usage: dotfiles-sync [-C dir] [--remote origin|github] [--quiet]   exit 0 = in sync/ff/level 2, 1 = banner
+set -euo pipefail
+DIR=${DOTFILES_DIR:-$HOME/.dotfiles}; REMOTE=origin; QUIET=0
+while [ $# -gt 0 ]; do case "$1" in -C) DIR=$2; shift 2 ;; --remote) REMOTE=$2; shift 2 ;; --quiet) QUIET=1; shift ;; *) echo "usage: dotfiles-sync [-C dir] [--remote origin|github] [--quiet]"; exit 2 ;; esac; done
+RED='\033[0;31m'; YELLOW='\033[0;33m'; GREEN='\033[0;32m'; CYAN='\033[1;36m'; RESET='\033[0m'
+say() { [ "$QUIET" = 1 ] || echo -e "$*"; }
+g() { git -C "$DIR" "$@"; }
+
+[ "$(g symbolic-ref -q HEAD 2>/dev/null)" = "refs/heads/main" ] || { say "${YELLOW}[sync] HEAD is not on main — nothing done${RESET}"; exit 1; }
+i=0; until GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=5' g fetch -q "$REMOTE" main 2>/dev/null; do
+    i=$((i+1)); [ $i -ge 5 ] && { say "${YELLOW}[sync] cannot fetch $REMOTE — nothing done${RESET}"; exit 1; }; sleep 1
+done
+L=$(g rev-parse HEAD); R=$(g rev-parse "refs/remotes/$REMOTE/main"); B=$(g merge-base "$L" "$R")
+
+blob() { g rev-parse -q --verify "$1" 2>/dev/null || echo -; }
+WL=$(g hash-object flake.lock 2>/dev/null || echo -); IL=$(blob :flake.lock); HL=$(blob HEAD:flake.lock); RL=$(blob "$R:flake.lock")
+MARK=$(g rev-parse --absolute-git-dir)/lock-rollout/state
+if [ -f "$MARK" ]; then
+    mc=$(sed -n 's/^candidate_sha=//p' "$MARK"); mp=$(sed -n 's/^prev_sha=//p' "$MARK"); ms=$(sed -n 's/^started=//p' "$MARK")
+    [[ "$ms" =~ ^[0-9]+$ ]] || ms=0
+    if [ -n "$mc" ] && [ "$WL" = "$mc" ] && [ "$RL" != "$mc" ] && { [ "$RL" != "$mp" ] || [ $(( $(date +%s) - ms )) -gt 172800 ]; }; then
+        if [ "$WL" != "$HL" ] && [ "$IL" = "$HL" ]; then
+            g restore --source=HEAD --worktree -- flake.lock; WL=$HL
+            say "${YELLOW}[sync] the forced lock rollout of ${mc:0:8} was overtaken (main's lock is ${RL:0:8}) or expired: flake.lock back to HEAD's; this machine still RUNS ${mc:0:8} until its next deploy${RESET}"
+        else
+            say "${YELLOW}[sync] the forced lock rollout of ${mc:0:8} was overtaken (main's lock is ${RL:0:8}) or expired: its state dropped${RESET}"
+        fi
+        rm -f "$MARK" "${MARK%/state}/candidate.lock"
+    fi
+fi
+# main's lock is already here, uncommitted: let git see it as staged (the exception to "a dirty path that changes blocks")
+LOCKSAME=0
+if [ "$WL" != "$HL" ] && [ "$WL" = "$RL" ] && [ "$IL" = "$HL" ] && [ "$RL" != - ]; then LOCKSAME=1; fi
+lock_stage() { g update-index --cacheinfo "$(g ls-tree "$1" -- flake.lock | cut -d' ' -f1),$2,flake.lock"; }
+
+if [ "$R" = "$B" ]; then                                # level 0
+    [ "$L" != "$R" ] && say "${CYAN}[sync] $(g rev-list --count "$R".."$L") local commit(s) not pushed: git push${RESET}"
+    exit 0
+fi
+if [ "$L" = "$B" ]; then                                # level 1
+    [ "$LOCKSAME" = 1 ] && lock_stage "$R" "$RL"
+    if g merge -q --ff-only "refs/remotes/$REMOTE/main" 2>/dev/null; then
+        say "${GREEN}[sync] fast-forwarded main $(echo "$L" | cut -c1-8) → $(echo "$R" | cut -c1-8)$([ "$LOCKSAME" = 1 ] && echo " (flake.lock here already was main's)")${RESET}"; exit 0
+    fi
+    # the entry goes back to HEAD's: a staged lock left behind would ride along in another session's commit
+    [ "$LOCKSAME" = 1 ] && lock_stage HEAD "$HL"
+    # name the blockers: paths main changes that are modified/staged here, or untracked here and added upstream
+    blockers=$( { g diff --name-only HEAD "$R" | sort -u > "$DIR/.git/sync-up.$$"
+                  { g diff --name-only; g diff --cached --name-only; } | sort -u | comm -12 - "$DIR/.git/sync-up.$$"
+                  g ls-files --others --exclude-standard | sort -u | comm -12 - <(g diff --name-only --diff-filter=A HEAD "$R" | sort -u)
+                  rm -f "$DIR/.git/sync-up.$$"; } | sort -u )
+    say "${RED}[sync] fast-forward refused: these paths change upstream and are modified, staged or untracked here:${RESET}"
+    say "${RED}       $(echo "$blockers" | tr '\n' ' ' | cut -c1-200)${RESET}"
+    say "${RED}       take main's version → git checkout -- <path> (untracked: move it away)   |   keep yours → git commit -m '…' -- <path> && git push${RESET}"
+    exit 1
+fi
+# diverged → level 2 only when the remote side is lock-only and the local side never touched the lock
+remote_files=$(g diff --name-only "$B" "$R"); local_files=$(g diff --name-only "$B" "$L")
+if [ "$remote_files" = "flake.lock" ] && ! echo "$local_files" | grep -qx 'flake.lock'; then
+    if [ "$LOCKSAME" != 1 ] && { ! g diff --quiet -- flake.lock || ! g diff --cached --quiet -- flake.lock; }; then
+        say "${RED}[sync] flake.lock is modified or staged here: level 2 refused (it would overwrite your edit).${RESET}"
+        say "${RED}       git checkout -- flake.lock to take the farm's lock, or commit yours by path and push.${RESET}"
+        exit 1
+    fi
+    lockblob=$(g rev-parse "$R:flake.lock")
+    parent=$R
+    for c in $(g rev-list --reverse "$B".."$L"); do
+        tmpidx=$(mktemp "$DIR/.git/sync-index.XXXXXX")
+        GIT_INDEX_FILE=$tmpidx g read-tree "$c"
+        GIT_INDEX_FILE=$tmpidx g update-index --cacheinfo "100644,$lockblob,flake.lock"
+        tree=$(GIT_INDEX_FILE=$tmpidx g write-tree); rm -f "$tmpidx"
+        # keep the original author/date; the committer is whoever runs the sync
+        parent=$(GIT_AUTHOR_NAME="$(g log -1 --format=%an "$c")" GIT_AUTHOR_EMAIL="$(g log -1 --format=%ae "$c")" GIT_AUTHOR_DATE="$(g log -1 --format=%aI "$c")" \
+                 g commit-tree "$tree" -p "$parent" -m "$(g log -1 --format=%B "$c")")
+    done
+    if g update-ref -m "dotfiles-sync: local commits rebuilt on $REMOTE/main (flake.lock from the farm)" refs/heads/main "$parent" "$L"; then
+        # the only shared-tree/index change: flake.lock now matches HEAD
+        g restore --source=HEAD --staged --worktree -- flake.lock
+        say "${GREEN}[sync] level 2: $(g rev-list --count "$B".."$L") local commit(s) rebuilt on top of $(echo "$R" | cut -c1-8); flake.lock taken from the farm. Push when ready.${RESET}"
+        exit 0
+    fi
+    say "${YELLOW}[sync] main moved while syncing — run dotfiles-sync again${RESET}"; exit 1
+fi
+say "${RED}[sync] main diverged from $REMOTE/main in more than flake.lock: nothing done.${RESET}"
+say "${RED}       local-only: $(echo "$local_files" | tr '\n' ' ' | cut -c1-120)${RESET}"
+say "${RED}       remote-only: $(echo "$remote_files" | tr '\n' ' ' | cut -c1-120)${RESET}"
+say "${RED}       Integrate by hand (commit by path, then git merge/rebase in a session that owns the tree).${RESET}"
+exit 1

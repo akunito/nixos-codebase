@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+      body { font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; font-size: 12px; color: #e0def4; }
+      #ws { display: flex; align-items: center; gap: 4px; height: 28px; padding-left: 2px; }
+      /* Rosé Pine, matched to the Windhawk-styled taskbar: pills #302D47, bar #0A0A0A */
+      .ws { border: 0; border-radius: 6px; padding: 2px 9px; line-height: 16px; cursor: pointer;
+            background: #302d47; color: #908caa; font-weight: 500; }
+      .ws.displayed { background: #c4a7e7; color: #191724; font-weight: 600; }
+      .ws.focused { box-shadow: 0 0 0 1px #c4a7e7 inset; }
+      .ws:hover { background: #403d52; color: #e0def4; }
+      .ws.displayed:hover { background: #d3bff0; color: #191724; }
+    </style>
+  </head>
+  <body>
+    <div id="ws"></div>
+    <script type="module">
+      // Workspaces of the monitor this widget sits on (one widget per monitor).
+      const el = document.getElementById('ws');
+      const show = (t) => { el.textContent = t; };
+      show('…');
+      try {
+        const zebar = await import('https://esm.sh/zebar@3.0');
+        const glazewm = zebar.createProvider({ type: 'glazewm' });
+        // Hiding the pill over fullscreen windows is done by hyper-desktops.ahk
+        // (PillSync): the widget could not be made to hide its own window here.
+        function render() {
+          const o = glazewm.output;
+          if (!o) { show('no glazewm'); return; }
+          el.replaceChildren();
+          for (const w of o.currentWorkspaces ?? []) {
+            const b = document.createElement('button');
+            b.className = 'ws' + (w.isDisplayed ? ' displayed' : '') + (w.hasFocus ? ' focused' : '');
+            b.textContent = w.displayName ?? w.name;
+            b.onclick = () => glazewm.runCommand(`focus --workspace ${w.name}`);
+            el.appendChild(b);
+          }
+        }
+        render();
+        glazewm.onOutput(render);
+        glazewm.onError?.((e) => show('error: ' + e));
+      } catch (e) {
+        show('init error: ' + (e && e.message ? e.message : e));
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,261 @@
+# RomM config.yml — live copy: /mnt/ssdpool/docker/romm/config/config.yml on NAS_PROD (mounted at /romm/config).
+# NOT synced by nas-docker-startup.sh (only docker-compose.yml is). Copy it by hand after a change, then
+# `nas-svc stop romm && nas-svc start romm`. Any config change made in RomM's UI (bindings, exclusions, scan
+# settings) rewrites the live file with yaml.dump: comments dropped, anchors renamed &id001. Copy it back here.
+# Keep every value quoted: the API types them as str, and a bare 1/on/off would break /api/config.
+
+system:
+  platforms:
+    snes: "sfam"
+    ngp: "neo-geo-pocket"
+    sg-1000: "sg1000"
+
+exclude:
+  # Platforms kept on disk but hidden from the browser library.
+  platforms:
+    - "arcade"
+    - "ngp"
+
+# 5.3.0+: the layout must be declared or RomM refuses to start. This is the old "structure A".
+filesystem:
+  structure:
+    default: "roms/{platform}/{game}"
+    firmware: "bios/{platform}"
+
+scan:
+  priority:
+    metadata:
+      - "igdb"
+      - "ss"
+      - "hasheous"
+      - "playmatch"
+    artwork:
+      - "ss"
+      - "igdb"
+      - "libretro"
+      - "sgdb"
+    region:
+      - "us"
+      - "wor"
+      - "eu"
+      - "jp"
+    language:
+      - "en"
+  # Art budget 20 GB (Diego, 2026-11-14). scan.media gates ONLY ss and libretro extras; their covers come
+  # regardless (ss box2d_url, libretro Named_Boxarts). "box2d" here would store a 2nd full-size copy.
+  # IGDB (720p), Hasheous and LaunchBox download screenshots whatever this says, and per-field
+  # scan.priority.screenshot only reorders (missing sources are appended). Covers-only scans therefore
+  # run with apis=[ss, libretro, sgdb].
+  media: []
+
+emulatorjs:
+  # Arcade on the fbneo core: EmulatorJS loads one zip per game and RomM passes one BIOS.
+  default_cores:
+    arcade: "fbneo"
+  settings:
+    # Applies to every core (getEJSCoreOptions merges default + core). WebGL2 loads the non "-legacy" core
+    # build; snes9x defaults to legacy and ran visibly worse in Zen (Diego, 2026-11-14). RomM re-reads
+    # webgl2Enabled after construction (utils.ts installDefaultOptionsFallback), so this reaches every game
+    # without a saved webgl2Enabled in its localStorage.
+    default:
+      webgl2Enabled: "enabled"
+    # Reduce Slowdown: Super E.D.F., Gradius III etc. slow down on real hardware too.
+    snes9x:
+      snes9x_overclock_cycles: "compatible"
+    # RomM forces rewind on; it snapshots state every 6 frames, which the heavy cores cannot afford in WASM.
+    mupen64plus_next: { rewindEnabled: "disabled" }
+    parallel_n64: { rewindEnabled: "disabled" }
+    melonds: { rewindEnabled: "disabled" }
+    desmume: { rewindEnabled: "disabled" }
+    desmume2015: { rewindEnabled: "disabled" }
+    virtualjaguar: { rewindEnabled: "disabled" }
+    mednafen_psx_hw: { rewindEnabled: "disabled" }
+    pcsx_rearmed: { rewindEnabled: "disabled" }
+    ppsspp: { rewindEnabled: "disabled" }
+    yabause: { rewindEnabled: "disabled" }
+  # Measured in RomM 5.4.1 frontend/src/stores/config.ts getEJSControls: `default` is applied ONLY to a core
+  # that also has its own entry (a core without one gets null → EmulatorJS built-ins: player 1 only).
+  # So every core is listed. EmulatorJS 4.2.3 replaces its defaults wholesale: every button 0-29 must exist.
+  # Key names are EmulatorJS keyMap names ("enter", "up arrow"), not KeyboardEvent.key ("Enter", "ArrowUp").
+  # Pads take player slots in the browser's gamepad index order (RomM replays already-connected pads), so
+  # pads 1-4 = players 1-4; a pad that sleeps and reconnects takes the first free slot. The browser keeps
+  # controls PER GAME (localStorage ejs-<romId>-<core>-<name>-settings, rewritten on any volume/settings
+  # change or state load), overriding these for games already played until "Reset" in the controls menu.
+  # Gamepad: positional RetroArch layout (Xbox A = RetroPad B = bottom). Keyboard: players 1-2 only.
+  controls:
+    default: &pads
+      0:
+        0: { value: "x", value2: "BUTTON_1" }
+        1: { value: "s", value2: "BUTTON_3" }
+        2: { value: "v", value2: "SELECT" }
+        3: { value: "enter", value2: "START" }
+        4: { value: "up arrow", value2: "DPAD_UP" }
+        5: { value: "down arrow", value2: "DPAD_DOWN" }
+        6: { value: "left arrow", value2: "DPAD_LEFT" }
+        7: { value: "right arrow", value2: "DPAD_RIGHT" }
+        8: { value: "z", value2: "BUTTON_2" }
+        9: { value: "a", value2: "BUTTON_4" }
+        10: { value: "q", value2: "LEFT_TOP_SHOULDER" }
+        11: { value: "e", value2: "RIGHT_TOP_SHOULDER" }
+        12: { value: "tab", value2: "LEFT_BOTTOM_SHOULDER" }
+        13: { value: "r", value2: "RIGHT_BOTTOM_SHOULDER" }
+        14: { value: "", value2: "LEFT_STICK" }
+        15: { value: "", value2: "RIGHT_STICK" }
+        16: { value: "", value2: "LEFT_STICK_X:+1" }
+        17: { value: "", value2: "LEFT_STICK_X:-1" }
+        18: { value: "", value2: "LEFT_STICK_Y:+1" }
+        19: { value: "", value2: "LEFT_STICK_Y:-1" }
+        20: { value: "", value2: "RIGHT_STICK_X:+1" }
+        21: { value: "", value2: "RIGHT_STICK_X:-1" }
+        22: { value: "", value2: "RIGHT_STICK_Y:+1" }
+        23: { value: "", value2: "RIGHT_STICK_Y:-1" }
+        24: { value: "1", value2: "" }
+        25: { value: "2", value2: "" }
+        26: { value: "3", value2: "" }
+        27: { value: "", value2: "" }
+        28: { value: "", value2: "" }
+        29: { value: "", value2: "" }
+      1:
+        0: { value: "l", value2: "BUTTON_1" }
+        1: { value: "o", value2: "BUTTON_3" }
+        2: { value: "n", value2: "SELECT" }
+        3: { value: "m", value2: "START" }
+        4: { value: "t", value2: "DPAD_UP" }
+        5: { value: "g", value2: "DPAD_DOWN" }
+        6: { value: "f", value2: "DPAD_LEFT" }
+        7: { value: "h", value2: "DPAD_RIGHT" }
+        8: { value: "k", value2: "BUTTON_2" }
+        9: { value: "j", value2: "BUTTON_4" }
+        10: { value: "u", value2: "LEFT_TOP_SHOULDER" }
+        11: { value: "i", value2: "RIGHT_TOP_SHOULDER" }
+        12: { value: "y", value2: "LEFT_BOTTOM_SHOULDER" }
+        13: { value: "p", value2: "RIGHT_BOTTOM_SHOULDER" }
+        14: { value: "", value2: "LEFT_STICK" }
+        15: { value: "", value2: "RIGHT_STICK" }
+        16: { value: "", value2: "LEFT_STICK_X:+1" }
+        17: { value: "", value2: "LEFT_STICK_X:-1" }
+        18: { value: "", value2: "LEFT_STICK_Y:+1" }
+        19: { value: "", value2: "LEFT_STICK_Y:-1" }
+        20: { value: "", value2: "RIGHT_STICK_X:+1" }
+        21: { value: "", value2: "RIGHT_STICK_X:-1" }
+        22: { value: "", value2: "RIGHT_STICK_Y:+1" }
+        23: { value: "", value2: "RIGHT_STICK_Y:-1" }
+        24: { value: "", value2: "" }
+        25: { value: "", value2: "" }
+        26: { value: "", value2: "" }
+        27: { value: "", value2: "" }
+        28: { value: "", value2: "" }
+        29: { value: "", value2: "" }
+      2:
+        0: { value: "", value2: "BUTTON_1" }
+        1: { value: "", value2: "BUTTON_3" }
+        2: { value: "", value2: "SELECT" }
+        3: { value: "", value2: "START" }
+        4: { value: "", value2: "DPAD_UP" }
+        5: { value: "", value2: "DPAD_DOWN" }
+        6: { value: "", value2: "DPAD_LEFT" }
+        7: { value: "", value2: "DPAD_RIGHT" }
+        8: { value: "", value2: "BUTTON_2" }
+        9: { value: "", value2: "BUTTON_4" }
+        10: { value: "", value2: "LEFT_TOP_SHOULDER" }
+        11: { value: "", value2: "RIGHT_TOP_SHOULDER" }
+        12: { value: "", value2: "LEFT_BOTTOM_SHOULDER" }
+        13: { value: "", value2: "RIGHT_BOTTOM_SHOULDER" }
+        14: { value: "", value2: "LEFT_STICK" }
+        15: { value: "", value2: "RIGHT_STICK" }
+        16: { value: "", value2: "LEFT_STICK_X:+1" }
+        17: { value: "", value2: "LEFT_STICK_X:-1" }
+        18: { value: "", value2: "LEFT_STICK_Y:+1" }
+        19: { value: "", value2: "LEFT_STICK_Y:-1" }
+        20: { value: "", value2: "RIGHT_STICK_X:+1" }
+        21: { value: "", value2: "RIGHT_STICK_X:-1" }
+        22: { value: "", value2: "RIGHT_STICK_Y:+1" }
+        23: { value: "", value2: "RIGHT_STICK_Y:-1" }
+        24: { value: "", value2: "" }
+        25: { value: "", value2: "" }
+        26: { value: "", value2: "" }
+        27: { value: "", value2: "" }
+        28: { value: "", value2: "" }
+        29: { value: "", value2: "" }
+      3:
+        0: { value: "", value2: "BUTTON_1" }
+        1: { value: "", value2: "BUTTON_3" }
+        2: { value: "", value2: "SELECT" }
+        3: { value: "", value2: "START" }
+        4: { value: "", value2: "DPAD_UP" }
+        5: { value: "", value2: "DPAD_DOWN" }
+        6: { value: "", value2: "DPAD_LEFT" }
+        7: { value: "", value2: "DPAD_RIGHT" }
+        8: { value: "", value2: "BUTTON_2" }
+        9: { value: "", value2: "BUTTON_4" }
+        10: { value: "", value2: "LEFT_TOP_SHOULDER" }
+        11: { value: "", value2: "RIGHT_TOP_SHOULDER" }
+        12: { value: "", value2: "LEFT_BOTTOM_SHOULDER" }
+        13: { value: "", value2: "RIGHT_BOTTOM_SHOULDER" }
+        14: { value: "", value2: "LEFT_STICK" }
+        15: { value: "", value2: "RIGHT_STICK" }
+        16: { value: "", value2: "LEFT_STICK_X:+1" }
+        17: { value: "", value2: "LEFT_STICK_X:-1" }
+        18: { value: "", value2: "LEFT_STICK_Y:+1" }
+        19: { value: "", value2: "LEFT_STICK_Y:-1" }
+        20: { value: "", value2: "RIGHT_STICK_X:+1" }
+        21: { value: "", value2: "RIGHT_STICK_X:-1" }
+        22: { value: "", value2: "RIGHT_STICK_Y:+1" }
+        23: { value: "", value2: "RIGHT_STICK_Y:-1" }
+        24: { value: "", value2: "" }
+        25: { value: "", value2: "" }
+        26: { value: "", value2: "" }
+        27: { value: "", value2: "" }
+        28: { value: "", value2: "" }
+        29: { value: "", value2: "" }
+    a5200: *pads
+    azahar: *pads
+    beetle_vb: *pads
+    bsnes: *pads
+    cap32: *pads
+    crocods: *pads
+    desmume: *pads
+    desmume2015: *pads
+    dosbox_pure: *pads
+    fbalpha2012_cps1: *pads
+    fbalpha2012_cps2: *pads
+    fbneo: *pads
+    fceumm: *pads
+    freeintv: *pads
+    fuse: *pads
+    gambatte: *pads
+    gearcoleco: *pads
+    genesis_plus_gx: *pads
+    genesis_plus_gx_wide: *pads
+    handy: *pads
+    mame2003: *pads
+    mame2003_plus: *pads
+    mednafen_ngp: *pads
+    mednafen_pce: *pads
+    mednafen_pcfx: *pads
+    mednafen_psx_hw: *pads
+    mednafen_wswan: *pads
+    melonds: *pads
+    mgba: *pads
+    mupen64plus_next: *pads
+    nestopia: *pads
+    opera: *pads
+    parallel_n64: *pads
+    pcsx_rearmed: *pads
+    picodrive: *pads
+    ppsspp: *pads
+    prboom: *pads
+    prosystem: *pads
+    puae: *pads
+    same_cdi: *pads
+    smsplus: *pads
+    snes9x: *pads
+    stella2014: *pads
+    vice_x128: *pads
+    vice_x64: *pads
+    vice_x64sc: *pads
+    vice_xpet: *pads
+    vice_xplus4: *pads
+    vice_xvic: *pads
+    virtualjaguar: *pads
+    yabause: *pads

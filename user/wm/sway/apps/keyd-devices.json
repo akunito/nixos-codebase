@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "devices": {
+    "razer_tartarus": {
+      "model": "razer_tartarus_v2",
+      "name": "Razer Tartarus V2",
+      "ids": [
+        "1532:022b"
+      ],
+      "notes": "Aion 2 layout, dictated by Diego 2026-10-13",
+      "default_profile": "m_m",
+      "profiles": {
+        "aion2": {
+          "name": "Aion 2",
+          "main": {
+            "1": "esc",
+            "2": "f2",
+            "3": "m",
+            "4": "i",
+            "5": "f3",
+            "tab": "f1",
+            "q": "5",
+            "w": "6",
+            "e": "q",
+            "r": "e",
+            "capslock": "leftshift",
+            "a": "1",
+            "s": "2",
+            "d": "3",
+            "f": "4",
+            "leftshift": "leftcontrol",
+            "z": "x",
+            "x": "c",
+            "c": "v",
+            "space": "f",
+            "leftalt": "leftalt",
+            "up": "w",
+            "down": "s",
+            "left": "a",
+            "right": "d"
+          }
+        },
+        "native": {
+          "name": "Native (no remap)",
+          "main": {}
+        },
+        "m_m": {
+          "name": "M&M",
+          "main": {
+            "1": "esc",
+            "2": "f2",
+            "3": "m",
+            "4": "i",
+            "5": "f1",
+            "q": "5",
+            "w": "6",
+            "e": "q",
+            "r": "e",
+            "capslock": "leftshift",
+            "a": "1",
+            "s": "2",
+            "d": "3",
+            "f": "4",
+            "leftshift": "leftcontrol",
+            "z": "x",
+            "x": "c",
+            "c": "v",
+            "space": "f",
+            "leftalt": "leftalt",
+            "up": "w",
+            "down": "s",
+            "left": "a",
+            "right": "d"
+          }
+        }
+      }
+    },
+    "mouse": {
+      "model": "zowie_fk1",
+      "name": "Mouse (Zowie FK1-DW)",
+      "ids": [
+        "04a5:800a",
+        "04a5:8014",
+        "1532:00b2"
+      ],
+      "notes": "Zowie FK1-DW, measured 2026-11-25: 04a5:800a = the receiver (480 Mbit; the dock also enumerates as 800a at 12 Mbit), 04a5:8014 = the mouse itself on its USB-C cable (12 Mbit, keyd ignored it until listed); rear side button = mouse1 (BTN_SIDE), front = mouse2 (BTN_EXTRA), no on-board remap. The spare Razer DeathAdder V3 1532:00b2 shares this device: its firmware sends Space from the rear button and Hyper+M from the front one, hence the control+alt+meta layer. Diego 2026-11-25: same as the Razer, browser back/forward not needed. With no valid saved choice in /var/lib/keypad/mouse.profile, the activation picks default_profile. Left/right click are not mappable from the GUI on purpose.",
+      "default_profile": "ctrl_alt_mic",
+      "profiles": {
+        "ctrl_alt_mic": {
+          "name": "Ctrl+Alt + mic",
+          "main": {
+            "mouse1": "overload(combo_C_A, noop)",
+            "mouse2": "C-A-M-S-f12"
+          },
+          "layers": {
+            "combo_C_A:C-A": {
+              "noop": "noop"
+            },
+            "control+alt+meta": {
+              "m": "C-A-M-S-f12"
+            }
+          }
+        },
+        "native": {
+          "name": "Native (back/forward)",
+          "main": {}
+        }
+      }
+    },
+    "logi_pad": {
+      "model": "logitech_4055",
+      "name": "Logitech mouse (web panel pad)",
+      "ids": [
+        "046d:4055"
+      ],
+      "notes": "Logitech Wireless Mouse PID:4055 on the Unifying receiver 046d:c534 (hid-logitech-dj gives each paired device its own 046d:<pid> node, so the receiver's keyboard 046d:4023 is not affected). Diego 2026-12-09: a dedicated pad for the web panel (Hyper+]): left/right = more/less BACKGROUND (webpanel --bg: 0 = only the page's text and elements, 1 = opaque white; the text is never faded — Diego corrected a first 0.80 opacity floor and then a whole-window 0 the same day), wheel = move it 5 px up/down. keyd 2.6 grabbed it through the \"*\" config before (it reports keyboard capabilities). keyd f14/f16/f17/f18 arrive as XF86Launch5/7/8/9 in us(intl),es,pl (xkeyboard-config inet; f13 = XF86Tools, f15 skipped: reserved, f19 = F19, f20 = XF86AudioMicMute), so DESK.json binds Hyper+XF86Launch5/7/8/9.",
+      "default_profile": "webpanel",
+      "profiles": {
+        "webpanel": {
+          "name": "Web panel pad",
+          "main": {
+            "leftmouse": "C-A-M-f14",
+            "rightmouse": "C-A-M-f16",
+            "scrollup": "C-A-M-f17",
+            "scrolldown": "C-A-M-f18"
+          }
+        },
+        "native": {
+          "name": "Native (normal mouse)",
+          "main": {}
+        }
+      }
+    }
+  }
+}

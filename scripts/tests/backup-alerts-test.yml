@@ -1,0 +1,118 @@
+# promtool unit tests of the AINF-631/629 alerts in system/app/grafana.nix (WorkstationBackupStale,
+# WorkstationBackupNeverSucceeded, ResticRestPruneFailed, ResticRestPruneStale). Run with scripts/tests/backup-alerts-test.sh,
+# which builds the VPS rule file as rules.json next to a copy of this file.
+# Samples every 1m on purpose: at 10m the series fall outside the 5m lookback between samples, the
+# `for:` clock resets, and nothing ever fires (seen 2026-12-01).
+rule_files: [ rules.json ]
+evaluation_interval: 1m
+tests:
+  # NAS up the whole time. desk_a up all day -> fires; x13 up only 2h of the last 24h -> quiet;
+  # laptop_a (gated: no up series while offline) present 5h -> fires; laptop_yoga present 2h -> quiet.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="nas_node",instance="nas",node="nas"}'
+        values: '1x2880'
+      - series: 'up{job="desk_a_node",instance="desk_a",node="desk_a"}'
+        values: '1x2880'
+      - series: 'up{job="x13_node",instance="x13",node="x13"}'
+        values: '0x1999 1x119 0x760'
+      - series: 'up{job="laptop_a_node",instance="laptop_a",node="laptop_a"}'
+        values: '_x1989 1x299 _x590'
+      - series: 'up{job="laptop_yoga_node",instance="laptop_yoga",node="laptop_yoga"}'
+        values: '_x1989 1x119 _x770'
+      - series: 'workstation_backup_last_success_timestamp_seconds{job="desk_a_node",instance="desk_a",node="desk_a",unit="home_backup",user="aga"}'
+        values: '3600x2880'
+      - series: 'workstation_backup_last_success_timestamp_seconds{job="x13_node",instance="x13",node="x13",unit="home_backup",user="akunito"}'
+        values: '3600x2880'
+      - series: 'workstation_backup_last_success_timestamp_seconds{job="laptop_a_node",instance="laptop_a",node="laptop_a",unit="home_backup",user="aga"}'
+        values: '_x1989 3600x299 _x590'
+      - series: 'workstation_backup_last_success_timestamp_seconds{job="laptop_yoga_node",instance="laptop_yoga",node="laptop_yoga",unit="home_backup",user="aga"}'
+        values: '_x1989 3600x119 _x770'
+      - series: 'workstation_backup_stamp_missing_since_timestamp_seconds{job="desk_a_node",instance="desk_a",node="desk_a",unit="home_backup_akunito",user="akunito"}'
+        values: '600x2880'
+    alert_rule_test:
+      # 36h: age 35h -> not stale yet
+      - eval_time: 36h
+        alertname: WorkstationBackupStale
+        exp_alerts: []
+      # 38h: age 37h > 36h for 1h (> for 30m). desk_a (up all day) and laptop_a (present 33h10m..38h10m = 5h)
+      # fire; x13 (2h up) and laptop_yoga (present 2h) stay quiet.
+      - eval_time: 38h
+        alertname: WorkstationBackupStale
+        exp_alerts:
+          - exp_labels: { severity: warning, job: desk_a_node, instance: desk_a, node: desk_a, unit: home_backup, user: aga }
+            exp_annotations:
+              summary: "Workstation backup stale: desk_a home_backup (aga)"
+              description: "home_backup on desk_a last succeeded 1d 13h 0m 0s ago (threshold: 36h) although the machine and the NAS were both up for 4h+ of the last 24h"
+          - exp_labels: { severity: warning, job: laptop_a_node, instance: laptop_a, node: laptop_a, unit: home_backup, user: aga }
+            exp_annotations:
+              summary: "Workstation backup stale: laptop_a home_backup (aga)"
+              description: "home_backup on laptop_a last succeeded 1d 13h 0m 0s ago (threshold: 36h) although the machine and the NAS were both up for 4h+ of the last 24h"
+      # 45h: laptop_a is off (series absent) -> it must not fire while off
+      - eval_time: 45h
+        alertname: WorkstationBackupStale
+        exp_alerts:
+          - exp_labels: { severity: warning, job: desk_a_node, instance: desk_a, node: desk_a, unit: home_backup, user: aga }
+            exp_annotations:
+              summary: "Workstation backup stale: desk_a home_backup (aga)"
+              description: "home_backup on desk_a last succeeded 1d 20h 0m 0s ago (threshold: 36h) although the machine and the NAS were both up for 4h+ of the last 24h"
+      - eval_time: 36h
+        alertname: WorkstationBackupNeverSucceeded
+        exp_alerts: []
+      - eval_time: 38h
+        alertname: WorkstationBackupNeverSucceeded
+        exp_alerts:
+          - exp_labels: { severity: warning, job: desk_a_node, instance: desk_a, node: desk_a, unit: home_backup_akunito, user: akunito }
+            exp_annotations:
+              summary: "Workstation backup never succeeded: desk_a home_backup_akunito (akunito)"
+              description: "home_backup_akunito on desk_a has had no last-success stamp for 1d 13h 50m 0s (missing key/password file, or every run fails)"
+  # NAS asleep/down the whole time: no backup could land -> nothing fires even with a 2-day-old stamp.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="nas_node",instance="nas",node="nas"}'
+        values: '0x2880'
+      - series: 'up{job="desk_a_node",instance="desk_a",node="desk_a"}'
+        values: '1x2880'
+      - series: 'workstation_backup_last_success_timestamp_seconds{job="desk_a_node",instance="desk_a",node="desk_a",unit="home_backup",user="aga"}'
+        values: '3600x2880'
+    alert_rule_test:
+      - eval_time: 48h
+        alertname: WorkstationBackupStale
+        exp_alerts: []
+  # NAS-side prune result.
+  - interval: 1m
+    input_series:
+      - series: 'restic_rest_prune_last_run_ok{job="nas_node",instance="nas",node="nas",repo="deska-aga/home.restic"}'
+        values: '0x60'
+      - series: 'restic_rest_prune_last_run_ok{job="nas_node",instance="nas",node="nas",repo="deska-akunito/home.restic"}'
+        values: '1x60'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ResticRestPruneFailed
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: ResticRestPruneFailed
+        exp_alerts:
+          - exp_labels: { severity: warning, job: nas_node, instance: nas, node: nas, repo: deska-aga/home.restic }
+            exp_annotations:
+              summary: "NAS-side restic prune failed: deska-aga/home.restic"
+              description: "restic forget --prune of deska-aga/home.restic failed on the NAS (journalctl -u restic-rest-prune); the append-only repo keeps growing until it succeeds"
+  # Prune staleness: last success 8 d before the test starts -> age > 8 d from t=0, fires after for: 1h.
+  # A repo whose last success keeps up with time() stays quiet.
+  - interval: 1m
+    input_series:
+      - series: 'restic_rest_prune_last_success_timestamp_seconds{job="nas_node",instance="nas",node="nas",repo="deska-aga/home.restic"}'
+        values: '-691200x180'
+      - series: 'restic_rest_prune_last_success_timestamp_seconds{job="nas_node",instance="nas",node="nas",repo="deska-akunito/home.restic"}'
+        values: '0+60x180'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ResticRestPruneStale
+        exp_alerts: []
+      - eval_time: 2h
+        alertname: ResticRestPruneStale
+        exp_alerts:
+          - exp_labels: { severity: warning, job: nas_node, instance: nas, node: nas, repo: deska-aga/home.restic }
+            exp_annotations:
+              summary: "NAS-side restic prune stale: deska-aga/home.restic"
+              description: "No successful NAS-side forget --prune of deska-aga/home.restic for 8d 2h 0m 0s (weekly job, threshold: 8d); check restic-rest-prune.timer/.service on the NAS"

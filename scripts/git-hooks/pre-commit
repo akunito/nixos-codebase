@@ -1,0 +1,253 @@
+#!/usr/bin/env bash
+# Pre-commit hook: blocks commits containing potential secrets in unencrypted files.
+# Installed by scripts/setup-hooks.sh (symlinked into .git/hooks/).
+#
+# Checks staged files for:
+#   - API key prefixes (GitHub, OpenAI, Perplexity, Grafana, AWS, Hugging Face)
+#   - Private key headers (PEM)
+#   - High-entropy secret assignments (KEY/TOKEN/SECRET/PASSWORD = "long-value")
+#   - NixOS password literals (skips secrets.foo, ${var}, passwordFile)
+#   - JWT tokens, Telegram bot tokens, Matrix access tokens
+#   - (AINF-480) git-crypt paths staged in plaintext, exact credential values from secrets/*.nix,
+#     gitleaks default rules
+#
+# Encrypted files (per git-crypt) are skipped automatically.
+
+set -euo pipefail
+
+RED='\033[0;31m'
+YELLOW='\033[1;33m'
+RESET='\033[0m'
+
+# AINF-644: a new path needs a public-export class (or git-crypt); prints its own one-line fix per path
+"$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/check-export-class.sh" || exit 1
+
+# Every staged path that has content, index vs HEAD (a merge commit included: `--cached` already
+# compares with HEAD, so every file the merge changes is scanned). NUL-separated and with R
+# (2026-11-21 Opus audit, both measured): a word-split `for f in $LIST` skipped any path with a
+# space, and ACM without R let a rename plus an edit (git shows R095) through unscanned — and, when
+# it was the only change, exit before Check 0. T: a symlink replaced by a file holding a key (re-review).
+# A failed `git diff` must not read as "nothing staged" (the hook would exit 0 unscanned): fail closed.
+staged_list=$(mktemp)
+if ! git diff --cached --name-only -z --diff-filter=ACMRT > "$staged_list"; then
+    rm -f "$staged_list"
+    echo -e "${RED}pre-commit: git diff --cached failed; nothing scanned, commit refused.${RESET}" >&2
+    exit 1
+fi
+mapfile -d '' -t ALL_STAGED < "$staged_list"
+rm -f "$staged_list"
+
+if [ ${#ALL_STAGED[@]} -eq 0 ]; then
+    exit 0
+fi
+
+BLOCKED=false
+FINDINGS=""
+# AINF-604: whole line `name = "os.environ/NAME";` (LiteLLM env-var reference), used by Checks 3 and 4.
+# NAME needs an underscore between upper-case words: an upper-case base32/hex value (TOTP seed, key) pasted in place of
+# the name has none (Opus audit: `os.environ/JBSWY3DPEHPK3PXP` passed with a plain [A-Z0-9_] class).
+ENV_REF_LINE='^[0-9]+:\s*[A-Za-z0-9_.-]+\s*=\s*"os\.environ/[A-Z][A-Z0-9]*(_[A-Z0-9]+)+"\s*;?\s*$'
+
+# --- Check 0 (AINF-480): a git-crypt path staged in plaintext ---
+# The 2026-10-23 history purge removed 198 such blobs (docs committed before their path got the
+# attribute, or from a locked clone). `git-crypt status` below reports them as "encrypted:" plus a
+# warning, so the scan skipped them silently. --cached: attributes from the index, so a
+# .gitattributes change in the same commit counts.
+while IFS= read -r -d '' f && IFS= read -r -d '' _ && IFS= read -r -d '' v; do
+    [ "$v" = git-crypt ] || continue
+    if [ "$(git cat-file -p ":$f" 2>/dev/null | head -c 9 | tr -d '\0' || true)" != GITCRYPT ]; then
+        FINDINGS+="  ${RED}git-crypt path staged in PLAINTEXT${RESET}: $f (repo locked? attribute added after staging? fix: git rm --cached -- '$f' && git add -- '$f')\n"
+        BLOCKED=true
+    fi
+done < <(printf '%s\0' "${ALL_STAGED[@]}" | git check-attr --cached -z --stdin filter)
+
+# Filter out files that are encrypted by git-crypt.
+# IMPORTANT: use "not encrypted" (not just "encrypted") to avoid matching both.
+UNENCRYPTED_FILES=()
+for file in "${ALL_STAGED[@]}"; do
+    # The index, not the working tree: the commit takes the staged blob, so `git add f; rm f` still
+    # commits f (a `[ -f ]` here let it through unscanned, re-review 2026-11-21). A submodule's
+    # gitlink has no object here and is skipped; a symlink's blob is only its target path.
+    git cat-file -e ":$file" 2>/dev/null || continue
+
+    # Check git-crypt status for this file
+    # git-crypt status outputs either "    encrypted: <file>" or "not encrypted: <file>"
+    # We use "grep -qv 'not encrypted:'" which is WRONG — it would fail on encrypted files too.
+    # Correct: check if the line starts with "not encrypted:"
+    crypt_status=$(git-crypt status "$file" 2>/dev/null || echo "not encrypted: $file")
+    if echo "$crypt_status" | grep -q "^not encrypted:"; then
+        UNENCRYPTED_FILES+=("$file")
+    fi
+done
+
+if [ ${#UNENCRYPTED_FILES[@]} -eq 0 ] && [ "$BLOCKED" = false ]; then
+    exit 0
+fi
+
+for file in "${UNENCRYPTED_FILES[@]}"; do
+    # Skip template files (contain placeholder values, not real secrets)
+    case "$file" in
+        *.template) continue ;;
+    esac
+
+    # Get staged content (not working tree content)
+    CONTENT=$(git show ":$file" 2>/dev/null || true)
+    [ -n "$CONTENT" ] || continue
+
+    # --- Check 1: API key prefixes ---
+    # GitHub PAT, OpenAI, Perplexity, Grafana SA, AWS, Hugging Face
+    # Skip placeholder patterns (your-, ghp_your-, pplx-your-)
+    if echo "$CONTENT" | grep -nEi '(AIzaSy[0-9A-Za-z_-]{33}|sk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{36}|pplx-[a-f0-9]{48}|glsa_[a-zA-Z0-9]{32,}|AKIA[0-9A-Z]{16}|hskey-[a-zA-Z0-9]{20,})' > /dev/null 2>&1; then
+        matches=$(echo "$CONTENT" | grep -nEi '(AIzaSy[0-9A-Za-z_-]{33}|sk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{36}|pplx-[a-f0-9]{48}|glsa_[a-zA-Z0-9]{32,}|AKIA[0-9A-Z]{16}|hskey-[a-zA-Z0-9]{20,})' | grep -viE '(your-|placeholder|example)' || true)
+        if [ -n "$matches" ]; then
+            FINDINGS+="  ${RED}API key pattern${RESET} in $file:\n$matches\n"
+            BLOCKED=true
+        fi
+    fi
+
+    # --- Check 2: Private key headers ---
+    # -e: a pattern starting with "-" is read as an option without it. Until 2026-11-21 grep exited 2
+    # ("unrecognized option"), the 2>/dev/null hid it, and this check never fired. Whole file, header
+    # only: gitleaks sees the -U0 diff and wants a key body. Also PGP "…KEY BLOCK-----", SSH2
+    # "---- BEGIN … ----" and PuTTY .ppk, which the first pattern missed.
+    KEY_RE=(-e '-{4,5} ?BEGIN [A-Z0-9 ]*(PRIVATE|RSA|EC|DSA) KEY( BLOCK)? ?-{4,5}' -e '^PuTTY-User-Key-File-[0-9]+:')
+    if echo "$CONTENT" | grep -nE "${KEY_RE[@]}" > /dev/null 2>&1; then
+        matches=$(echo "$CONTENT" | grep -nE "${KEY_RE[@]}")
+        FINDINGS+="  ${RED}Private key header${RESET} in $file:\n$matches\n"
+        BLOCKED=true
+    fi
+
+    # --- Check 3: High-entropy secret assignments ---
+    # Matches: KEY|TOKEN|SECRET|PASSWORD = "value-at-least-12-chars"
+    # Skips: references to secrets.*, ${...}, nix variable interpolation, placeholders
+    #
+    # *passwordSecret / *ApiKeySecret / *PasswordSecret are exempt for the same
+    # reason passwordFile and hashedPassword already are: by construction they
+    # hold the NAME of an attribute in secrets/domains.nix, resolved at runtime,
+    # never the value. That indirection is what keeps credentials out of the
+    # world-readable Nix store (see user/app/database/db-credentials.nix), so
+    # flagging it would push people back toward inlining the real password.
+    if echo "$CONTENT" | grep -nEi '(KEY|TOKEN|SECRET|PASSWORD)\s*=\s*"[^$\{"][^"]{12,}"' > /dev/null 2>&1; then
+        # Filter out safe patterns: secrets.foo, passwordFile, hashedPassword, comments,
+        # placeholder values (your-*, generate-*, GENERATE_*), ssh key paths, documentation
+        #
+        # Two of these were widened on 2026-08-22, both to stop false positives
+        # on lines that were never touched (the scan reads the whole changed
+        # file, so inserting lines above an old one drags it into view):
+        #   [A-Za-z]Secret\s*=   was passwordSecret|ApiKeySecret|PasswordSecret,
+        #                        an enumeration that missed litellmMasterKeySecret.
+        #                        Any attribute NAMED *Secret holds the name of an
+        #                        entry in secrets/domains.nix, which is exactly
+        #                        the indirection the comment above says to allow.
+        #   #.*KEY|TOKEN|...=    a match that sits after a "#" on the line is
+        #                        documentation. Whole-line comments were already
+        #                        exempt via [0-9]+:\s*#; this covers a comment
+        #                        that trails real code.
+        # Widened again on 2026-11-09 (second, case-SENSITIVE stage below): a whole line
+        # `name = "<openssh public key> [user@host]";` passes — DESK-config's untouched
+        # nixRemoteBuildHostKey blocked every commit of that file. The blob must start with
+        # the base64 of its own key type and have that type's real length (measured with
+        # ssh-keygen: ed25519 = 68 chars, rsa >= 372 at 2048 bit, ecdsa 140-232); the
+        # comment is one user@host token. Opus audit: a free comment field or -i matching
+        # let `password = "ssh-rsa AAAAx <secret>"` through. sk-* keys are not exempt (untested).
+        # Third stage (2026-11-22, AINF-565): a whole line `name = "/etc/secrets/<file>";` passes — the value is the
+        # PATH of a root-only file (same indirection as passwordFile), one path component, no leading dot/dash.
+        # No trailing comment allowed: free text after the value would be an unscanned field (Opus audit, measured:
+        # `apiKey = "/etc/secrets/x"; # <secret>` passed with a `(#.*)?` tail). VPS_PROD-config's untouched
+        # `cryptKey = "/etc/secrets/babydocs-git-crypt"` blocked every commit of that file (90a0c4a2 skipped the hook for it).
+        # Fourth stage (2026-12-01, AINF-604): a whole line `name = "os.environ/NAME";` passes — LiteLLM's env-var
+        # reference, resolved by LiteLLM at runtime (same indirection as `"$ENV_VAR"`, which the gate regex already skips).
+        # Case-sensitive, NAME = an upper-case env-var name with at least one `_` (ENV_REF_LINE), nothing after the quote but `;`:
+        # a lower-case/base64/dashed tail or a trailing comment stays flagged. litellm.nix's untouched
+        # `master_key = "os.environ/LITELLM_MASTER_KEY"` blocked every commit of that file (f3b82c6a used --no-verify).
+        suspicious=$(echo "$CONTENT" | grep -nEi '(KEY|TOKEN|SECRET|PASSWORD)\s*=\s*"[^$\{"][^"]{12,}"' \
+            | grep -viE '(secrets\.|passwordFile|[A-Za-z]Secret\s*=|hashedPassword|sslCertificate|sshKey|mkOption|description|example|default =.*lib\.|[0-9]+:\s*#|#.*(KEY|TOKEN|SECRET|PASSWORD)\s*=|your-|placeholder|generate-|GENERATE_|\.ssh/)' \
+            | grep -vE '^[0-9]+:\s*[A-Za-z0-9_.-]+\s*=\s*"(ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI[0-9A-Za-z+/]{43}|ssh-rsa AAAAB3NzaC1yc2E[0-9A-Za-z+/]{350,}={0,2}|ecdsa-sha2-nistp(256|384|521) AAAAE2VjZHNh[0-9A-Za-z+/]{120,}={0,2})( [A-Za-z0-9._-]+@[A-Za-z0-9._-]+)?"\s*;?\s*$' \
+            | grep -vE '^[0-9]+:\s*[A-Za-z0-9_.-]+\s*=\s*"/etc/secrets/[A-Za-z0-9_][A-Za-z0-9._-]*"\s*;?\s*$' \
+            | grep -vE "$ENV_REF_LINE" || true)
+        if [ -n "$suspicious" ]; then
+            FINDINGS+="  ${YELLOW}Possible secret assignment${RESET} in $file:\n$suspicious\n"
+            BLOCKED=true
+        fi
+    fi
+
+    # --- Check 4: NixOS password literals ---
+    # Catches: password = "literal"; skips secrets.foo, ${var}, passwordFile, placeholders
+    if echo "$CONTENT" | grep -nE 'password\s*=\s*"[^$\{"][^"]{3,}"' > /dev/null 2>&1; then
+        suspicious=$(echo "$CONTENT" | grep -nE 'password\s*=\s*"[^$\{"][^"]{3,}"' \
+            | grep -viE '(secrets\.|passwordFile|hashedPassword|mkOption|description|example|# |your-|placeholder|generate-)' \
+            | grep -vE "$ENV_REF_LINE" || true)
+        if [ -n "$suspicious" ]; then
+            FINDINGS+="  ${YELLOW}Literal password${RESET} in $file:\n$suspicious\n"
+            BLOCKED=true
+        fi
+    fi
+
+    # --- Check 5: JWT tokens ---
+    if echo "$CONTENT" | grep -nE 'eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.' > /dev/null 2>&1; then
+        matches=$(echo "$CONTENT" | grep -nE 'eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.')
+        FINDINGS+="  ${RED}JWT token${RESET} in $file:\n$matches\n"
+        BLOCKED=true
+    fi
+
+    # --- Check 6: Telegram bot tokens ---
+    if echo "$CONTENT" | grep -nE '[0-9]{8,10}:[A-Za-z0-9_-]{35}' > /dev/null 2>&1; then
+        matches=$(echo "$CONTENT" | grep -nE '[0-9]{8,10}:[A-Za-z0-9_-]{35}')
+        FINDINGS+="  ${YELLOW}Possible Telegram bot token${RESET} in $file:\n$matches\n"
+        BLOCKED=true
+    fi
+
+    # --- Check 7: Matrix access tokens ---
+    if echo "$CONTENT" | grep -nE 'syt_[a-zA-Z0-9_]{20,}' > /dev/null 2>&1; then
+        matches=$(echo "$CONTENT" | grep -nE 'syt_[a-zA-Z0-9_]{20,}')
+        FINDINGS+="  ${RED}Matrix access token${RESET} in $file:\n$matches\n"
+        BLOCKED=true
+    fi
+done
+
+# --- Check 8 (AINF-480): any credential VALUE from secrets/*.nix in a plaintext file ---
+# Exact match, no pattern guessing: catches a key pasted into a script or doc whatever its shape.
+# Only possible when the clone is unlocked; a locked one skips it.
+if [ ${#UNENCRYPTED_FILES[@]} -gt 0 ]; then
+    vals=$(mktemp); trap 'rm -f "$vals"' EXIT; chmod 600 "$vals"
+    for s in secrets/*.nix; do
+        [ -f "$s" ] && [ "$(head -c 9 "$s" | tr -d '\0')" != GITCRYPT ] || continue
+        awk -F'"' 'match($0, /^[[:space:]]*[A-Za-z0-9_]+[[:space:]]*=[[:space:]]*"/) {
+            n = $0; sub(/[[:space:]]*=.*/, "", n); gsub(/[[:space:]]/, "", n)
+            if (tolower(n) ~ /key|token|pass|secret|psk|cred|auth|hash|private|cookie|salt|webhook|dsn/ && length($2) >= 8 && $2 !~ /\$\{/) print $2
+          }' "$s" >> "$vals"
+    done
+    if [ -s "$vals" ]; then
+        for file in "${UNENCRYPTED_FILES[@]}"; do
+            # Process substitution, not a pipe: with pipefail, grep -q closing early makes the
+            # writer die of SIGPIPE and the pipeline reads as "no match".
+            if grep -F -q -f "$vals" <(git cat-file -p ":$file" 2>/dev/null); then
+                FINDINGS+="  ${RED}Credential value from secrets/*.nix${RESET} in $file (value not shown; use secrets.* / an env var)\n"
+                BLOCKED=true
+            fi
+        done
+    fi
+
+    # --- Check 9 (AINF-480): gitleaks default rules over the plaintext files only ---
+    # --no-textconv: git-crypt's textconv would hand gitleaks the decrypted secrets.
+    if command -v gitleaks >/dev/null 2>&1; then
+        if ! git diff --cached --no-textconv -U0 -- "${UNENCRYPTED_FILES[@]}" \
+            | gitleaks stdin --redact --no-banner --log-level error -c "$(git rev-parse --show-toplevel)/.gitleaks.toml" >/dev/null 2>"$vals.gl"; then
+            FINDINGS+="  ${RED}gitleaks${RESET} finding in the staged plaintext changes (rerun: git diff --cached --no-textconv | gitleaks stdin -v --redact)\n$(cat "$vals.gl")\n"
+            BLOCKED=true
+        fi
+        rm -f "$vals.gl"
+    else
+        echo -e "${YELLOW}pre-commit: gitleaks not on PATH, pattern scan only (system-basic-tools ships it).${RESET}" >&2
+    fi
+fi
+
+if [ "$BLOCKED" = true ]; then
+    echo -e "\n${RED}=== PRE-COMMIT HOOK: POTENTIAL SECRET DETECTED ===${RESET}\n"
+    echo -e "$FINDINGS"
+    echo -e "${YELLOW}If this is a false positive, commit with --no-verify (use sparingly).${RESET}"
+    echo -e "${YELLOW}If this file should be encrypted, add it to .gitattributes with git-crypt.${RESET}\n"
+    exit 1
+fi
+
+exit 0

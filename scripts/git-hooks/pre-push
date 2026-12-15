@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Pre-push hook: a push that changes Daneel's half of the bar (its pin in user/app/daneel/, user/app/terminal/tmux.nix) runs its tests first,
+# scripts/tests/tmux-drag-test.sh and scripts/tests/tmux-daneel-test.sh, on private tmux servers, and then checks that nothing new
+# appeared where a live tmux keeps its sockets and locks. Other pushes pay nothing. Installed by scripts/setup-hooks.sh.
+# Only pushes to main, which is what is deployed. The tests build from the working tree, so they run only when the tree is the commit
+# being pushed. Such a push is made from the machine with the lab: the branch merged onto origin/main in its worktree and pushed as
+# HEAD:main (NIGHT.md, REVIEW of P0-3).
+# A green run is remembered by the content it tested (the tree hashes below, in the common git dir): a push of the same content
+# again (a rebase, a re-push, a merge that changes nothing there) skips the tests and says so.
+#   DOTFILES_PREPUSH_SKIP_TMUX=1 skips the tests for one push, and says so: only for a commit whose Daneel paths are byte-identical
+#   to a branch pushed green from the lab's machine.
+set -uo pipefail
+zero=0000000000000000000000000000000000000000
+remote=${1:-origin}
+# what changes the bar: its Nix, and the hooks of the agents that feed it
+paths=(user/app/daneel user/app/terminal/tmux.nix .claude/hooks/tmux-claude-state.sh .claude/hooks/tmux-claude-ctx.sh)
+# what its tests read: those, the palette and theme tmux.nix takes without stylix, the tests, the flake and lock that build them
+# and pin the Daneel they test (audit: the first key left out the palette, the theme and the agents' hooks)
+keyed=("${paths[@]}" lib/base16-palette.nix themes/ashes scripts/tests tests flake.nix flake.lock)
+touched=
+pushed=
+while read -r lref lsha rref rsha; do
+	[ "$lsha" = "$zero" ] && continue
+	# only main is deployed: a branch kept on the remote, or a tag, is not tested (audit: a work-in-progress branch was refused)
+	[ "$rref" = refs/heads/main ] || continue
+	lsha=$(git rev-parse -q --verify "$lsha^{commit}") || {
+		echo "pre-push: $lref goes to main and is not a commit" >&2
+		exit 1
+	}
+	if [ "$rsha" = "$zero" ]; then
+		base=$(git merge-base "$lsha" "refs/remotes/$remote/main" 2>/dev/null) || base=
+	elif git cat-file -e "$rsha^{commit}" 2>/dev/null; then
+		base=$rsha
+	else
+		echo "pre-push: $remote's main is at $rsha, which this clone does not have: fetch first, so that this push can be checked" >&2
+		exit 1
+	fi
+	# trees, not commits: a merge's own changes and a push back to an older commit count too (audit)
+	if [ -z "$base" ] || ! git diff --quiet "$base" "$lsha" -- "${paths[@]}"; then
+		touched=1
+		pushed=$lsha
+	fi
+done
+[ -n "$touched" ] || exit 0
+repo=$(git rev-parse --show-toplevel 2>/dev/null) || {
+	echo "pre-push: this push changes Daneel's bar on main and there is no working tree to test it in: push from the lab's worktree" >&2
+	exit 1
+}
+cd "$repo" || exit 1
+key() {
+	local p
+	for p in "${keyed[@]}"; do printf '%s %s\n' "$(git rev-parse -q --verify "$1:$p" 2>/dev/null || echo -)" "$p"; done
+	# tmux-daneel-test compares the flag-off tmux.conf with origin/main's
+	printf '%s origin/main\n' "$(git rev-parse -q --verify refs/remotes/origin/main || echo -)"
+}
+green="$(git rev-parse --path-format=absolute --git-common-dir)/daneel-prepush-green"
+want=$(key "$pushed")
+if [ -f "$green" ] && [ "$(grep -v '^tested ' "$green")" = "$want" ]; then
+	echo "pre-push: Daneel's bar changed, to content whose tests passed here already ($(sed -n 's/^tested //p' "$green")): not run again" >&2
+	exit 0
+fi
+if [ -n "${DOTFILES_PREPUSH_SKIP_TMUX:-}" ]; then
+	echo "pre-push: Daneel's bar changed and its tests were SKIPPED (DOTFILES_PREPUSH_SKIP_TMUX): allowed only when these paths are byte-identical to a branch pushed green from the lab's machine" >&2
+	exit 0
+fi
+# the tests read the working tree, untracked files too (tests/tmux-daneel.nix imports from the path): it must be the pushed commit
+clean() { [ "$pushed" = "$(git rev-parse HEAD)" ] && [ -z "$(git status --porcelain --untracked-files=all -- "${keyed[@]}")" ]; }
+if ! clean; then
+	echo "pre-push: Daneel's bar changed on main; its tests run on the checked-out tree, which must be the pushed commit with nothing changed or untracked there." >&2
+	echo "pre-push: on the lab's machine: merge onto origin/main in the worktree and push HEAD:main from there. Elsewhere: DOTFILES_PREPUSH_SKIP_TMUX=1, only for content pushed green from the lab's machine" >&2
+	exit 1
+fi
+# what the tests take from the environment would make them test something else than the key says
+unset CONF BASE DANEEL_FLAKE
+uid=$(id -u)
+run=${XDG_RUNTIME_DIR:-/run/user/$uid}
+live() {
+	local f
+	for f in "$run/tmux-$uid"/* "$run/tmux-$uid"/.[!.]* "${TMUX_TMPDIR:-/tmp}/tmux-$uid"/* "$run"/tmux-*.lock; do
+		[ -e "$f" ] || [ -L "$f" ] && printf '%s\n' "$f"
+	done
+	true
+}
+before=$(live | sort)
+start=$(date +%s)
+rc=0
+for t in tmux-drag-test tmux-daneel-test; do
+	echo "pre-push: Daneel's bar changed: scripts/tests/$t.sh" >&2
+	if ! bash "scripts/tests/$t.sh" >"${TMPDIR:-/tmp}/pre-push-$t.log" 2>&1; then
+		tail -n 20 "${TMPDIR:-/tmp}/pre-push-$t.log" >&2
+		echo "pre-push: $t failed (whole log: ${TMPDIR:-/tmp}/pre-push-$t.log)" >&2
+		rc=1
+	else
+		tail -n 1 "${TMPDIR:-/tmp}/pre-push-$t.log" >&2
+	fi
+done
+new=$(comm -13 <(printf '%s\n' "$before") <(live | sort) | grep . || true)
+if [ -n "$new" ]; then
+	printf '%s\n' "$new" >&2
+	echo "pre-push: the tests left these where a live tmux keeps its sockets and locks" >&2
+	rc=1
+fi
+echo "pre-push: Daneel's bar tests took $(($(date +%s) - start)) s" >&2
+if [ $rc = 0 ] && ! clean; then
+	echo "pre-push: the tree changed while the tests ran: what they tested is not what is pushed" >&2
+	rc=1
+fi
+if [ $rc = 0 ]; then
+	{ printf 'tested %s\n' "$pushed"; printf '%s\n' "$want"; } >"$green" 2>/dev/null || echo "pre-push: could not record the green run in $green" >&2
+fi
+exit $rc

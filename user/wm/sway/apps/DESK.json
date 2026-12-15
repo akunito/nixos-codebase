@@ -1,0 +1,326 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "r-a2m50f01",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "^aionmeter$"
+      },
+      "actions": [
+        "floating enable",
+        "border none"
+      ],
+      "name": "Game overlay card (Wayland)",
+      "enabled": true,
+      "notes": "The card as a native Wayland toplevel. 'above_fullscreen enable' (patched sway, draws it over fullscreen gamescope) is emitted from swayfx-config.nix under systemSettings.swayAboveFullscreen, not here: sway-apps rejects unknown command words and an unpatched sway would too."
+    },
+    {
+      "id": "r-a2m50f02",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "^aionmeter$"
+      },
+      "actions": [
+        "sticky enable"
+      ],
+      "name": "Game overlay card (Wayland) sticky",
+      "enabled": true,
+      "notes": "Separate rule on purpose: measured 2026-10-13 on Sway 1.11, 'sticky enable' inside the floating rule left sticky=false."
+    },
+    {
+      "id": "r-mnm00f01",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "^mnm-meter$"
+      },
+      "actions": [
+        "floating enable",
+        "border none"
+      ],
+      "name": "Second game overlay card (Wayland)",
+      "enabled": true,
+      "notes": "Second game overlay card. above_fullscreen comes from swayfx-config.nix, like the first card."
+    },
+    {
+      "id": "r-mnm00f02",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "^mnm-meter$"
+      },
+      "actions": [
+        "sticky enable"
+      ],
+      "name": "Second game overlay card (Wayland) sticky",
+      "enabled": true,
+      "notes": "Separate rule: 'sticky enable' inside the floating rule left sticky=false (measured 2026-10-13, Sway 1.11)."
+    },
+    {
+      "id": "r-125d3a18",
+      "kind": "assign",
+      "criteria": {
+        "app_id": "virt-viewer"
+      },
+      "actions": [
+        "workspace number 13"
+      ],
+      "name": "virt-viewer → WS 13 (Samsung)",
+      "enabled": true,
+      "notes": "Diego 2026-10-15: la W11 VM siempre en el WS 13 del Samsung",
+      "updated_at": 1792081229
+    },
+    {
+      "id": "r-48745887",
+      "kind": "for_window",
+      "criteria": {
+        "app_id": "^com\\.akunito\\.webpanel$"
+      },
+      "actions": [
+        "floating enable",
+        "sticky enable",
+        "pin enable"
+      ],
+      "name": "Web panel: float, sticky, pinned on top",
+      "enabled": true,
+      "notes": "user/app/webpanel; opacity and geometry (per-output, remembered) are owned by the app; first launch goes to userSettings.webPanelDefaultOutput",
+      "updated_at": 1794314774
+    }
+  ],
+  "startup": [
+    {
+      "id": "s-zen-browser-7367",
+      "name": "Zen Browser",
+      "command": "zen-beta",
+      "app_id": "^zen-beta$",
+      "workspace": "11",
+      "wait_seconds": 60,
+      "settle_seconds": 3.0,
+      "enabled": true,
+      "order": 10,
+      "notes": "Migrated 2026-09-07 from desk-startup-apps-launcher: all Zen windows belong on ws 11 (Samsung). Cold start restores Zen's own session; if already running its windows are adopted.",
+      "desktop_id": "zen-beta",
+      "updated_at": 1788758225
+    }
+  ],
+  "monitors": [
+    {
+      "id": "main",
+      "criteria": "Samsung Electric Company Odyssey G70NC H1AK500000",
+      "group": 1,
+      "name": "Samsung Odyssey G70NC (4K)",
+      "primary": true,
+      "enabled": true,
+      "notes": "",
+      "always_connected": true,
+      "updated_at": 1788757773,
+      "tags": [
+        "gaming"
+      ]
+    },
+    {
+      "id": "second",
+      "criteria": "NSL RGB-27QHDS    Unknown",
+      "group": 2,
+      "name": "NSL 27 QHD (vertical)",
+      "primary": false,
+      "enabled": true,
+      "notes": ""
+    },
+    {
+      "id": "left",
+      "criteria": "BNQ ZOWIE XL LCD 7CK03588SL0",
+      "group": 4,
+      "name": "BenQ Zowie XL (left)",
+      "primary": false,
+      "enabled": true,
+      "notes": ""
+    }
+  ],
+  "settings": {
+    "displays": {
+      "outputs": {
+        "NSL RGB-27QHDS    Unknown": {
+          "mode": "2560x1440@144.000Hz",
+          "x": 4663,
+          "y": 786,
+          "scale": 1.25,
+          "transform": "90",
+          "adaptive_sync": false,
+          "enabled": true,
+          "scale_filter": "nearest",
+          "connector": "DP-2"
+        },
+        "Samsung Electric Company Odyssey G70NC H1AK500000": {
+          "mode": "3840x2160@120.000Hz",
+          "x": 2103,
+          "y": 1394,
+          "scale": 1.5,
+          "transform": "normal",
+          "adaptive_sync": false,
+          "enabled": true,
+          "scale_filter": "nearest",
+          "connector": "DP-1"
+        }
+      },
+      "imported_from": "/home/akunito/.config/sway/outputs @ 2026-10-14"
+    },
+    "waybar": {
+      "templates": {
+        "secondary": {
+          "left": [
+            "backlight",
+            "battery",
+            "custom/ram",
+            "custom/vram",
+            "custom/llm",
+            "custom/nas-llm"
+          ],
+          "center": [
+            "sway/workspaces"
+          ],
+          "right": [
+            "custom/dotfiles-update",
+            "custom/idle",
+            "custom/notifications",
+            "tray",
+            "clock",
+            "custom/power-menu"
+          ],
+          "known": [
+            "backlight",
+            "battery",
+            "bluetooth",
+            "clock",
+            "custom/cpu",
+            "custom/cpu-temp",
+            "custom/dotfiles-update",
+            "custom/gcal",
+            "custom/gpu",
+            "custom/gpu-temp",
+            "custom/idle",
+            "custom/llm",
+            "custom/mic",
+            "custom/nas-llm",
+            "custom/notifications",
+            "custom/power-menu",
+            "custom/ram",
+            "custom/vram",
+            "network",
+            "pulseaudio",
+            "sway/workspaces",
+            "tray"
+          ]
+        }
+      },
+      "margins": {
+        "top": 4,
+        "sides": 12,
+        "bottom": 0
+      }
+    },
+    "spacing": {
+      "inner": 4,
+      "edge": 4
+    }
+  },
+  "shortcuts": [
+    {
+      "id": "k-33a6d117",
+      "keys": "Hyper+bracketright",
+      "kind": "app",
+      "app_id": "com.akunito.webpanel",
+      "command": "webpanel",
+      "name": "Web panel",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "user/app/webpanel (webPanelEnable)",
+      "category": "Apps",
+      "table": "prefix",
+      "updated_at": 1794314639
+    },
+    {
+      "id": "k-af2b6b11",
+      "keys": "Hyper+Shift+bracketright",
+      "kind": "exec",
+      "app_id": "",
+      "command": "webpanel --show-url",
+      "name": "Web panel: change URL",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "user/app/webpanel: shows+focuses the panel and opens the URL bar",
+      "category": "Apps",
+      "table": "prefix",
+      "updated_at": 1794327434
+    },
+    {
+      "id": "k-dbb5280e",
+      "keys": "Hyper+XF86Launch5",
+      "kind": "exec",
+      "app_id": "",
+      "command": "webpanel --bg up",
+      "name": "Web panel: more background (pad left click)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "Logitech pad (keyd logi_pad, keyd-devices.json) -> Hyper+XF86Launch5 (keyd f14), Diego 2026-12-09; background +0.10 up to opaque white, text untouched, never starts the panel",
+      "category": "Apps",
+      "table": "prefix",
+      "updated_at": 1796810905
+    },
+    {
+      "id": "k-d53cbc6f",
+      "keys": "Hyper+XF86Launch7",
+      "kind": "exec",
+      "app_id": "",
+      "command": "webpanel --bg down",
+      "name": "Web panel: less background (pad right click)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "Logitech pad (keyd logi_pad, keyd-devices.json) -> Hyper+XF86Launch7 (keyd f16), Diego 2026-12-09; background -0.10 down to 0 = only the page text/elements over the desktop, never starts the panel",
+      "category": "Apps",
+      "table": "prefix",
+      "updated_at": 1796810906
+    },
+    {
+      "id": "k-7ba4a687",
+      "keys": "Hyper+XF86Launch8",
+      "kind": "sway",
+      "app_id": "",
+      "command": "[app_id=\"^com\\.akunito\\.webpanel$\"] move up 5 px",
+      "name": "Web panel: up 5 px (pad wheel up)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "Logitech pad (keyd logi_pad, keyd-devices.json) -> Hyper+XF86Launch5/7/8/9 (keyd f14/f16/f17/f18), Diego 2026-12-09; the panel saves the new spot on the window:move event (moves while hidden are dropped on show)",
+      "category": "Apps",
+      "table": "prefix",
+      "updated_at": 1796806789
+    },
+    {
+      "id": "k-e6e1f78d",
+      "keys": "Hyper+XF86Launch9",
+      "kind": "sway",
+      "app_id": "",
+      "command": "[app_id=\"^com\\.akunito\\.webpanel$\"] move down 5 px",
+      "name": "Web panel: down 5 px (pad wheel down)",
+      "enabled": true,
+      "release": false,
+      "locked": false,
+      "override": false,
+      "notes": "Logitech pad (keyd logi_pad, keyd-devices.json) -> Hyper+XF86Launch5/7/8/9 (keyd f14/f16/f17/f18), Diego 2026-12-09; the panel saves the new spot on the window:move event (moves while hidden are dropped on show)",
+      "category": "Apps",
+      "table": "prefix",
+      "updated_at": 1796806790
+    }
+  ],
+  "tools": [],
+  "nodes": []
+}
