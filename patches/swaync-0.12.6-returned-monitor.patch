@@ -1,0 +1,50 @@
+diff --git a/src/main.vala b/src/main.vala
+index 3d1ebfe..22cc990 100644
+--- a/src/main.vala
++++ b/src/main.vala
+@@ -33,6 +33,7 @@ namespace SwayNotificationCenter {
+     public class Swaync : Gtk.Application {
+         private bool activated = false;
+         private Array<BlankWindow> blank_windows = new Array<BlankWindow> ();
++        private uint preferred_outputs_id = 0;
+ 
+         // Only set on swaync start due to some limitations of GtkLayerShell
+         public bool use_layer_shell = true;
+@@ -185,9 +186,36 @@ namespace SwayNotificationCenter {
+                 BlankWindow win = new BlankWindow (monitor);
+                 win.set_visible (visible);
+                 blank_windows.insert_val (position + i, win);
++
++                if (monitor.connector == null) {
++                    // GTK adds the monitor before the compositor has sent its
++                    // name, so it can't be found by its name yet
++                    monitor.notify["connector"].connect (monitor_named_cb);
++                    monitor.invalidate.connect (monitor_invalidated_cb);
++                }
+             }
+ 
+-            // Set preferred output
++            set_preferred_outputs ();
++        }
++
++        private void monitor_named_cb (Object object, ParamSpec _pspec) {
++            monitor_invalidated_cb ((Gdk.Monitor) object);
++            // Idle: the other properties of the monitor come with the same event
++            if (preferred_outputs_id == 0) {
++                preferred_outputs_id = Idle.add_once (() => {
++                    preferred_outputs_id = 0;
++                    set_preferred_outputs ();
++                });
++            }
++        }
++
++        /** Stops waiting for the name, also when the monitor goes before it has one */
++        private void monitor_invalidated_cb (Gdk.Monitor monitor) {
++            monitor.notify["connector"].disconnect (monitor_named_cb);
++            monitor.invalidate.disconnect (monitor_invalidated_cb);
++        }
++
++        private void set_preferred_outputs () {
+             try {
+                 swaync_daemon.set_cc_monitor (
+                     ConfigModel.instance.control_center_preferred_output);

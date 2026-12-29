@@ -1,0 +1,27 @@
+sway: floating windows no longer drift a few pixels each time the usable area changes and changes back (a bar hidden, then shown)
+diff --git a/sway/tree/arrange.c b/sway/tree/arrange.c
+index faf54d0..4fe4290 100644
+--- a/sway/tree/arrange.c
++++ b/sway/tree/arrange.c
+@@ -275,11 +275,18 @@ void arrange_workspace(struct sway_workspace *workspace) {
+ 			area->width, area->height, area->x, area->y);
+ 
+ 	bool first_arrange = workspace->width == 0 && workspace->height == 0;
+-	struct wlr_box prev_box;
+-	workspace_get_box(workspace, &prev_box);
+-
+ 	double prev_x = workspace->x - workspace->current_gaps.left;
+ 	double prev_y = workspace->y - workspace->current_gaps.top;
++	// The previous arrange left x/y/width/height inset by the gaps, while the new
++	// box below is the bare usable area: compare like with like, or a usable-area
++	// change and its undo (bar hidden then shown) is not an identity and every
++	// floater drifts a few pixels per round trip.
++	struct wlr_box prev_box = {
++		.x = prev_x,
++		.y = prev_y,
++		.width = workspace->width + workspace->current_gaps.left + workspace->current_gaps.right,
++		.height = workspace->height + workspace->current_gaps.top + workspace->current_gaps.bottom,
++	};
+ 	workspace->width = area->width;
+ 	workspace->height = area->height;
+ 	workspace->x = output->lx + area->x;

@@ -1,0 +1,49 @@
+
+[mgr]
+sort_by  = "natural"
+linemode = "size"
+mouse_events = [ "click", "scroll" ]
+
+[opener]
+open = [
+	{ run = '@gio@ open %s || notify-send -a Yazi "No program to open" %s1', orphan = true, desc = "Open" },
+]
+kate      = [ { run = "kate %s", orphan = true, desc = "Kate" } ]
+nvim      = [ { run = "${EDITOR:-vi} %s", block = true, desc = "$EDITOR" } ]
+ark       = [ { run = "ark %s", orphan = true, desc = "Ark" } ]
+dolphin   = [ { run = "dolphin %s", orphan = true, desc = "Dolphin" } ]
+enter     = [ { run = "ya emit cd %s1", desc = "Enter" } ]
+extract   = [ { run = "ya pub extract --list %s", desc = "Extract here" } ]
+trash     = [
+	{ run = "ya pub trash-restore --list %S", desc = "Restore" },
+	{ run = "ya emit plugin dolphin empty", desc = "Empty the trash" },
+]
+
+[open]
+rules = [
+	{ mime = "vfs/{absent,stale}", use = "download" },
+	{ mime = "trash/**", use = [ "open", "trash" ] },
+	{ mime = "folder/*", use = [ "enter", "dolphin", "nvim" ] },
+	{ mime = "application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", use = [ "open", "extract", "ark" ] },
+	{ url = "*", use = [ "open", "kate", "nvim" ] },
+]
+
+[input]
+cd_title     = "Go to folder:"
+create_title = [ "New file (ends with /: folder):", "New folder:" ]
+rename_title = "New name:"
+filter_title = "Filter:"
+find_title   = [ "Go to the next that contains:", "Go to the previous that contains:" ]
+search_title = "Search with {n}:"
+shell_title  = [ "Command:", "Command (waits):" ]
+
+[confirm]
+trash_title     = "Move to trash? ({n})"
+delete_title    = "Delete permanently? ({n})"
+overwrite_title = "Overwrite?"
+overwrite_body  = "It exists already: Yes replaces it, without the trash."
+quit_title      = "Quit?"
+quit_body       = "Tasks are running (w shows them). Quit anyway?"
+
+[pick]
+open_title = "Open with:"

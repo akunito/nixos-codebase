@@ -1,0 +1,614 @@
+diff --git a/man/swaync.5.scd b/man/swaync.5.scd
+index 823b7da..d182969 100644
+--- a/man/swaync.5.scd
++++ b/man/swaync.5.scd
+@@ -135,6 +135,22 @@ config file to be able to detect config errors
+ 				 (ex: "Acer Technologies XV272U V 503023B314202"). ++
+ 				 If the output is not found, the currently focused one is picked.
+ 
++*notification-drag* ++
++	type: string ++
++	default: dismiss ++
++	values: dismiss, move ++
++	description: What dragging a popup notification with the primary button does. ++
++		*dismiss*: a horizontal swipe dismisses it. ++
++		*move*: moves the popup notifications on their monitor and never ++
++		dismisses them. The place is kept until a popup is double clicked, ++
++		the monitor of the popups changes, the mode is switched off or ++
++		swaync restarts. While moved, the default action of a primary click ++
++		runs after the double click time (gtk-double-click-time), all other ++
++		buttons work at once. After a double click the pointer has to be ++
++		moved before the windows below it get clicks. A stack that is higher ++
++		than the monitor is scrolled with the wheel, not by dragging it with ++
++		a finger. Requires layer-shell. The control center isn't affected.
++
+ *keyboard-shortcuts* ++
+ 	type: bool ++
+ 	default: true ++
+diff --git a/src/configModel/configModel.vala b/src/configModel/configModel.vala
+index 5334eec..5c59e7a 100644
+--- a/src/configModel/configModel.vala
++++ b/src/configModel/configModel.vala
+@@ -22,6 +22,11 @@ namespace SwayNotificationCenter {
+         }
+     }
+ 
++    /** What dragging a popup notification with the mouse does */
++    public enum NotificationDrag {
++        DISMISS, MOVE;
++    }
++
+     public enum Layer {
+         BACKGROUND, BOTTOM, TOP, OVERLAY;
+ 
+@@ -667,6 +672,14 @@ namespace SwayNotificationCenter {
+          */
+         public string notification_window_preferred_output { get; set; default = ""; }
+ 
++        /**
++         * If dragging a popup notification dismisses it or moves the popup
++         * notifications on their monitor. `MOVE` needs layer-shell.
++         */
++        public NotificationDrag notification_drag {
++            get; set; default = NotificationDrag.DISMISS;
++        }
++
+         /** Hides the control center after clearing all notifications */
+         public bool hide_on_clear { get; set; default = false; }
+ 
+diff --git a/src/configSchema.json b/src/configSchema.json
+index c6924a1..e723976 100644
+--- a/src/configSchema.json
++++ b/src/configSchema.json
+@@ -147,6 +147,12 @@
+       "type": "string",
+       "description": "The preferred output to open the notification window (popup notifications). Can either be the monitor connector name (ex: \"DP-1\"), or the full name, manufacturer model serial (ex: \"Acer Technologies XV272U V 503023B314202\"). If the output is not found, the currently focused one is picked"
+     },
++    "notification-drag": {
++      "type": "string",
++      "description": "What dragging a popup notification does. `dismiss`: a horizontal swipe dismisses it. `move`: moves the popup notifications on their monitor and never dismisses them. The place is kept until a popup is double clicked, the monitor of the popups changes, the mode is switched off or swaync restarts. While moved, the default action of a click takes effect after the double click time. Requires layer-shell. The control center isn't affected",
++      "default": "dismiss",
++      "enum": ["dismiss", "move"]
++    },
+     "fit-to-screen": {
+       "type": "boolean",
+       "description": "If the control center should expand to both edges of the screen",
+diff --git a/src/meson.build b/src/meson.build
+index 7b9700f..1391fd9 100644
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -64,6 +64,7 @@ app_sources = [
+   'swayncDaemon/swayncDaemon.vala',
+   'notiDaemon/notiDaemon.vala',
+   'notiModel/notiModel.vala',
++  'notificationWindow/movableBin.vala',
+   'notificationWindow/notificationWindow.vala',
+   'dismissableWidget/dismissableWidget.vala',
+   'notification/notification.vala',
+diff --git a/src/notification/notification.vala b/src/notification/notification.vala
+index 3d2bfa3..7bc5796 100644
+--- a/src/notification/notification.vala
++++ b/src/notification/notification.vala
+@@ -54,6 +54,7 @@ namespace SwayNotificationCenter {
+ 
+         private bool default_action_down = false;
+         private bool default_action_in = false;
++        private bool ignore_click = false;
+ 
+         private int notification_body_image_height {
+             get;
+@@ -65,6 +66,10 @@ namespace SwayNotificationCenter {
+         }
+ 
+         private uint timeout_id = 0;
++        /** A click that waits for a possible second one */
++        private uint delayed_click_id = 0;
++        /** Monotonic time. The third click after a reset is an accident */
++        private static int64 ignore_clicks_until = 0;
+ 
+         public bool is_timed { get; construct; default = false; }
+ 
+@@ -155,11 +160,16 @@ namespace SwayNotificationCenter {
+             gesture.set_exclusive (true);
+             gesture.set_button (0);
+             gesture.set_propagation_phase (Gtk.PropagationPhase.BUBBLE);
+-            gesture.pressed.connect ((_gesture, _n_press, _x, _y) => {
++            gesture.pressed.connect ((_gesture, n_press, _x, _y) => {
++                if (n_press > 1) {
++                    remove_delayed_click ();
++                }
++                ignore_click = notification_type == NotificationType.FLOATING
++                               && get_monotonic_time () < ignore_clicks_until;
+                 default_action_in = true;
+                 default_action_down = true;
+             });
+-            gesture.released.connect ((gesture, _n_press, _x, _y) => {
++            gesture.released.connect ((gesture, n_press, _x, _y) => {
+                 // Emit released
+                 if (!default_action_down) {
+                     return;
+@@ -170,7 +180,7 @@ namespace SwayNotificationCenter {
+                     switch (gesture.get_current_button ()) {
+                         default:
+                         case Gdk.BUTTON_PRIMARY:
+-                            click_default_action ();
++                            primary_click (n_press);
+                             break;
+                         case Gdk.BUTTON_MIDDLE:
+                         case Gdk.BUTTON_SECONDARY:
+@@ -212,7 +222,10 @@ namespace SwayNotificationCenter {
+             /// Signals
+             ///
+ 
+-            default_action.unmap.connect (() => default_action_in = false);
++            default_action.unmap.connect (() => {
++                default_action_in = false;
++                remove_delayed_click ();
++            });
+ 
+             close_button.clicked.connect (() => {
+                 request_dismiss_notification (ClosedReasons.DISMISSED, false);
+@@ -288,6 +301,8 @@ namespace SwayNotificationCenter {
+                 this.progress_bar.set_fraction (param.value * 0.01);
+             }
+ 
++            update_drag_mode ();
++
+             set_body ();
+             set_icon ();
+             set_inline_reply ();
+@@ -423,6 +438,51 @@ namespace SwayNotificationCenter {
+                 match.strip (), (c) => c.isdigit () || c.isspace ()).strip ();
+         }
+ 
++        /** Popups that can be moved are never dismissed by a swipe */
++        public void update_drag_mode () {
++            dismissible_widget.set_can_dismiss (
++                notification_type != NotificationType.FLOATING
++                || !floating_notifications.movable);
++        }
++
++        /**
++         * A double click on a moved popup moves the popups back. The default
++         * action usually closes the popup, so there it has to wait until it's
++         * known that the click isn't the first half of a double click.
++         */
++        private void primary_click (int n_press) {
++            if (ignore_click) {
++                return;
++            }
++            if (notification_type != NotificationType.FLOATING
++                || !floating_notifications.moved) {
++                click_default_action ();
++                return;
++            }
++            remove_delayed_click ();
++            uint double_click_time = Gtk.Settings.get_default ().gtk_double_click_time;
++            if (n_press > 1) {
++                floating_notifications.reset_position ();
++                ignore_clicks_until = get_monotonic_time () + double_click_time * 1000;
++                return;
++            }
++            delayed_click_id = Timeout.add_once (double_click_time, () => {
++                delayed_click_id = 0;
++                click_default_action ();
++            });
++        }
++
++        /**
++         * Has to be called whenever the clicked content goes away. The widget
++         * itself stays mapped during its closing animation.
++         */
++        public void remove_delayed_click () {
++            if (delayed_click_id > 0) {
++                Source.remove (delayed_click_id);
++                delayed_click_id = 0;
++            }
++        }
++
+         public void click_default_action () {
+             action_clicked (param.default_action);
+         }
+@@ -645,6 +705,7 @@ namespace SwayNotificationCenter {
+         // Sends a request to dismiss the notification, doesn't remove self
+         public void request_dismiss_notification (ClosedReasons reason, bool by_swipe) {
+             remove_noti_timeout ();
++            remove_delayed_click ();
+             lock (dismissed) {
+                 if (dismissed) {
+                     debug ("Trying to dismiss already dismissed notification. Skipping...");
+@@ -679,6 +740,8 @@ namespace SwayNotificationCenter {
+         }
+ 
+         public void replace_notification (NotifyParams new_params) {
++            // The click was meant for the old content
++            remove_delayed_click ();
+             this.param = new_params;
+             build_noti ();
+         }
+diff --git a/src/notificationWindow/movableBin.vala b/src/notificationWindow/movableBin.vala
+new file mode 100644
+index 0000000..3bc3843
+--- /dev/null
++++ b/src/notificationWindow/movableBin.vala
+@@ -0,0 +1,205 @@
++/**
++ * Fills its parent and places its only child anywhere inside of it. The child
++ * is moved by dragging it with the primary button.
++ *
++ * The gesture has to live on this widget and the surface has to stay where it
++ * is: coordinates of a widget (or a layer-shell margin) that moves with the
++ * pointer would feed back into the drag offset.
++ */
++public class MovableBin : Gtk.Widget {
++    /** A shorter movement (in logical pixels) is still a click */
++    private const double DRAG_THRESHOLD = 8;
++
++    private Gtk.Widget ?_child = null;
++    public Gtk.Widget ?child {
++        get {
++            return _child;
++        }
++        set {
++            if (_child != null) {
++                _child.unparent ();
++            }
++            _child = value;
++            if (_child != null) {
++                _child.set_parent (this);
++            }
++        }
++    }
++
++    public int child_width { get; set; default = -1; }
++    /**
++     * The resting place, 0 (start) to 1 (end). `align_y` is also the point of
++     * the child that keeps its place when the height of the child changes.
++     */
++    public float align_x { get; set; default = 1; }
++    public float align_y { get; set; default = 0; }
++
++    /** True when the child isn't at its resting place */
++    public bool moved { get; private set; default = false; }
++
++    /** The first step of a drag */
++    public signal void drag_started ();
++    /** The child got a new size or position */
++    public signal void child_allocated ();
++
++    private Gtk.GestureDrag gesture;
++    private bool dragging = false;
++    // Wanted place of the child: its left edge and its `align_y` point
++    private double place_x = 0;
++    private double place_y = 0;
++    private double drag_base_x = 0;
++    private double drag_base_y = 0;
++
++    private int alloc_width = 0;
++    private int alloc_height = 0;
++
++    construct {
++        gesture = new Gtk.GestureDrag ();
++        gesture.set_button (Gdk.BUTTON_PRIMARY);
++        gesture.set_propagation_phase (Gtk.PropagationPhase.CAPTURE);
++        gesture.drag_begin.connect (drag_begin_cb);
++        gesture.drag_update.connect (drag_update_cb);
++        gesture.drag_end.connect (() => end_drag ());
++        gesture.cancel.connect (() => end_drag ());
++        add_controller (gesture);
++
++        unmap.connect (end_drag);
++    }
++
++    public override void dispose () {
++        child = null;
++        base.dispose ();
++    }
++
++    public void reset_position () {
++        dragging = false;
++        if (moved) {
++            moved = false;
++            queue_allocate ();
++        }
++    }
++
++    protected override Gtk.SizeRequestMode get_request_mode () {
++        return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH;
++    }
++
++    protected override void measure (Gtk.Orientation orientation, int for_size,
++                                     out int minimum, out int natural,
++                                     out int minimum_baseline, out int natural_baseline) {
++        minimum = 0;
++        natural = 0;
++        minimum_baseline = -1;
++        natural_baseline = -1;
++        if (child == null || !child.should_layout ()) {
++            return;
++        }
++        if (orientation == Gtk.Orientation.VERTICAL) {
++            for_size = content_width (for_size);
++        }
++        child.measure (orientation, for_size, out minimum, out natural, null, null);
++        if (orientation == Gtk.Orientation.HORIZONTAL) {
++            natural = int.max (minimum, child_width);
++        }
++    }
++
++    private int content_width (int width) {
++        int min;
++        child.measure (Gtk.Orientation.HORIZONTAL, -1, out min, null, null, null);
++        return int.max (min, width < 0 ? child_width : int.min (child_width, width));
++    }
++
++    /** Limits to 0..max and to whole device pixels, text would be blurry otherwise */
++    private static double snap (double value, double max, double scale) {
++        value = Math.round (value.clamp (0, max) * scale) / scale;
++        // The tolerance is for the rounding error of the division
++        return value > max + 0.001 ? Math.floor (max * scale) / scale : value;
++    }
++
++    /** The position of the child, always fully inside of this */
++    private void get_position (out double x, out double y) {
++        double max_x = double.max (0, get_width () - alloc_width);
++        double max_y = double.max (0, get_height () - alloc_height);
++        unowned Gdk.Surface ?surface = get_native ()?.get_surface ();
++        double scale = surface == null ? 1 : surface.get_scale ();
++        x = snap (moved ? place_x : Math.floor (max_x * align_x), max_x, scale);
++        y = snap (moved ? place_y - alloc_height * align_y : Math.floor (max_y * align_y),
++                  max_y, scale);
++    }
++
++    protected override void size_allocate (int width, int height, int baseline) {
++        if (child == null || !child.should_layout ()) {
++            return;
++        }
++
++        int min, nat;
++        alloc_width = content_width (width);
++        child.measure (Gtk.Orientation.VERTICAL, alloc_width, out min, out nat, null, null);
++        alloc_height = int.max (min, int.min (nat, height));
++
++        double x, y;
++        get_position (out x, out y);
++        child.allocate (alloc_width, alloc_height, -1,
++                        new Gsk.Transform ().translate (
++                            Graphene.Point ().init ((float) x, (float) y)));
++        child_allocated ();
++    }
++
++    protected override void snapshot (Gtk.Snapshot snapshot) {
++        if (child != null) {
++            snapshot_child (child, snapshot);
++        }
++    }
++
++    /** Presses on these are never the start of a drag */
++    private bool is_interactive (double x, double y) {
++        unowned Gtk.Widget ?widget = pick (x, y, Gtk.PickFlags.DEFAULT);
++        if (widget == null || widget == this) {
++            return true;
++        }
++        for (; widget != null && widget != this; widget = widget.get_parent ()) {
++            if (widget is Gtk.Button
++                || widget is Gtk.Editable
++                || widget is Gtk.Scrollbar) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    private void drag_begin_cb (double x, double y) {
++        dragging = false;
++        if (is_interactive (x, y)) {
++            gesture.set_state (Gtk.EventSequenceState.DENIED);
++        }
++    }
++
++    private void drag_update_cb (double offset_x, double offset_y) {
++        if (!dragging) {
++            if (Math.hypot (offset_x, offset_y) < DRAG_THRESHOLD) {
++                return;
++            }
++            // Cancels the click gestures of the child
++            gesture.set_state (Gtk.EventSequenceState.CLAIMED);
++            get_position (out drag_base_x, out drag_base_y);
++            drag_base_y += alloc_height * align_y;
++            dragging = true;
++            moved = true;
++            drag_started ();
++        }
++        place_x = drag_base_x + offset_x;
++        place_y = drag_base_y + offset_y;
++        queue_allocate ();
++    }
++
++    private void end_drag () {
++        if (!dragging) {
++            return;
++        }
++        dragging = false;
++        // Forget how far the pointer went past the edge
++        double x, y;
++        get_position (out x, out y);
++        place_x = x;
++        place_y = y + alloc_height * align_y;
++    }
++}
+diff --git a/src/notificationWindow/notificationWindow.vala b/src/notificationWindow/notificationWindow.vala
+index 16ad406..eda30e6 100644
+--- a/src/notificationWindow/notificationWindow.vala
++++ b/src/notificationWindow/notificationWindow.vala
+@@ -12,6 +12,25 @@ namespace SwayNotificationCenter {
+ 
+         private static string ?monitor_name = null;
+ 
++        /** Only in use while the popups are movable */
++        private MovableBin ?movable_bin = null;
++        /** The monitor on which the popups got moved */
++        private string ?moved_on_monitor = null;
++
++        /** If dragging a popup moves the popups instead of dismissing it */
++        public bool movable {
++            get {
++                return app.use_layer_shell
++                       && ConfigModel.instance.notification_drag == NotificationDrag.MOVE;
++            }
++        }
++        /** If the popups aren't at their configured position */
++        public bool moved {
++            get {
++                return movable_bin != null && movable_bin.moved;
++            }
++        }
++
+         private const int MAX_HEIGHT = 600;
+ 
+         public NotificationWindow () {
+@@ -42,6 +61,7 @@ namespace SwayNotificationCenter {
+                     surface.disconnect (id);
+                     debug ("NotificationWindow mapped on monitor: %s",
+                            Functions.monitor_to_string (monitor));
++                    monitor_changed (monitor);
+ 
+                     // Only set ON_DEMAND after the surface has been mapped
+                     Idle.add_once (() => set_keyboard_mode ());
+@@ -67,6 +87,14 @@ namespace SwayNotificationCenter {
+                     NotificationWindow.monitor_name = null;
+                     set_anchor ();
+                 }
++                if (old != null && old.notification_drag != config.notification_drag) {
++                    set_anchor ();
++                    foreach (unowned AnimatedListItem item in list.children) {
++                        if (item.child is Notification) {
++                            ((Notification) item.child).update_drag_mode ();
++                        }
++                    }
++                }
+             });
+         }
+ 
+@@ -105,6 +133,82 @@ namespace SwayNotificationCenter {
+             }
+         }
+ 
++        public void reset_position () {
++            if (movable_bin != null) {
++                movable_bin.reset_position ();
++            }
++        }
++
++        /** The place on one monitor means nothing on another one */
++        private void monitor_changed (Gdk.Monitor ?monitor) {
++            if (moved && monitor != null && monitor.connector != moved_on_monitor) {
++                reset_position ();
++            }
++        }
++
++        /**
++         * The popups are moved inside of a window that covers the whole usable
++         * area of the monitor: only the compositor knows that area (exclusive
++         * zones), and the window doesn't move below the pointer.
++         * The input region still only covers the popups.
++         */
++        private void setup_movable () {
++            if (movable != (movable_bin != null)) {
++                Gtk.Widget content = scrolled_window;
++                if (movable) {
++                    set_child (null);
++                    movable_bin = new MovableBin ();
++                    movable_bin.child_width = ConfigModel.instance.notification_window_width;
++                    movable_bin.child = content;
++                    movable_bin.child_allocated.connect (set_input_region);
++                    movable_bin.drag_started.connect (() => {
++                        Gdk.Monitor ?monitor
++                            = get_display ().get_monitor_at_surface (get_surface ());
++                        moved_on_monitor = monitor == null ? null : monitor.connector;
++                        // A waiting click would close a popup in the middle of the drag
++                        foreach (unowned AnimatedListItem item in list.children) {
++                            if (item.child is Notification) {
++                                ((Notification) item.child).remove_delayed_click ();
++                            }
++                        }
++                    });
++                    set_child (movable_bin);
++                } else {
++                    movable_bin.child = null;
++                    movable_bin = null;
++                    set_child (content);
++                }
++            }
++            if (movable_bin == null) {
++                return;
++            }
++
++            switch (ConfigModel.instance.positionX) {
++                case PositionX.LEFT:
++                    movable_bin.align_x = 0;
++                    break;
++                case PositionX.CENTER:
++                    movable_bin.align_x = 0.5f;
++                    break;
++                default:
++                    movable_bin.align_x = 1;
++                    break;
++            }
++            switch (ConfigModel.instance.positionY) {
++                default:
++                case PositionY.TOP:
++                    movable_bin.align_y = 0;
++                    break;
++                case PositionY.CENTER:
++                    movable_bin.align_y = 0.5f;
++                    break;
++                case PositionY.BOTTOM:
++                    movable_bin.align_y = 1;
++                    break;
++            }
++            movable_bin.queue_allocate ();
++        }
++
+         private void set_anchor () {
+             debug ("NotificationWindow set_anchor");
+             if (app.use_layer_shell) {
+@@ -112,7 +216,12 @@ namespace SwayNotificationCenter {
+ 
+                 GtkLayerShell.set_anchor (this, GtkLayerShell.Edge.BOTTOM, true);
+                 GtkLayerShell.set_anchor (this, GtkLayerShell.Edge.TOP, true);
+-                switch (ConfigModel.instance.positionX) {
++                if (movable) {
++                    // Never through the other anchors, each change resizes the
++                    // window, also in the middle of a drag
++                    GtkLayerShell.set_anchor (this, GtkLayerShell.Edge.LEFT, true);
++                    GtkLayerShell.set_anchor (this, GtkLayerShell.Edge.RIGHT, true);
++                } else switch (ConfigModel.instance.positionX) {
+                     case PositionX.LEFT:
+                         GtkLayerShell.set_anchor (
+                             this, GtkLayerShell.Edge.RIGHT, false);
+@@ -145,6 +254,8 @@ namespace SwayNotificationCenter {
+                         break;
+                 }
+ 
++                setup_movable ();
++
+                 // Set the preferred monitor
+                 string ?monitor_name = ConfigModel.instance.notification_window_preferred_output;
+                 if (NotificationWindow.monitor_name != null) {
+@@ -286,6 +397,7 @@ namespace SwayNotificationCenter {
+ 
+             // Remove notification and its destruction timeout
+             notification.remove_noti_timeout ();
++            notification.remove_delayed_click ();
+             list.remove.begin (notification, transition, (obj, res) => {
+                 if (list.is_empty ()) {
+                     set_visible (false);
+@@ -377,6 +489,7 @@ namespace SwayNotificationCenter {
+                    Functions.monitor_to_string (monitor) ?? "Monitor Picked by Compositor");
+             NotificationWindow.monitor_name = monitor == null ? null : monitor.connector;
+             GtkLayerShell.set_monitor (this, monitor);
++            monitor_changed (monitor);
+ 
+             set_input_region ();
+         }

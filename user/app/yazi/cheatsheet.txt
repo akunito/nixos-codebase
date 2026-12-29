@@ -1,0 +1,25 @@
+ YAZI: THE KEYS YOU NEED                            any key closes this
+ MOVE                                    SELECT
+  Up Down      move                       Space        mark or unmark
+  Right        enter the folder           Shift+Up/Dn  mark several in a row
+  Left, Backsp parent folder              Ctrl+A       all         Esc  none
+  Enter        enter, open the file
+  Alt+Lt/Rt    back and forward          COPY AND MOVE
+  Ctrl+H       show or hide hidden        Ctrl+C       copy    Ctrl+X  cut
+  g and letter go to: d Downloads         Ctrl+V       paste into this folder
+     o Documents   h home                 w            show tasks; x cancels
+     s Screenshots m mounted disks
+     t trash                             CREATE AND CHANGE
+                                          F2           rename
+ DELETE                                                (several: in the editor)
+  Delete       move to trash                           if it exists, Enter replaces
+  Shift+Delete permanently (asks)         F10          new folder
+  Ctrl+Z       in the trash: restore      O            open with...
+
+ SEARCH                                  SORT
+  /            go to the next with...     ,n  name     ,M  date    ,S  size
+  n  N         next, previous             ,N  ,m  ,s   reversed
+  f            filter this folder
+  Ctrl+F       search in subfolders      TABS AND QUIT
+  F1           all keys                   Ctrl+T       new;  1 to 9  go to it
+                                          q            close the tab, or Yazi

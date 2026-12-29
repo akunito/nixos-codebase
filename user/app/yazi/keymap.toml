@@ -1,0 +1,66 @@
+
+[mgr]
+prepend_keymap = [
+	{ on = "?",    run = 'shell --block -- clear; cat "${YAZI_CONFIG_HOME:-$HOME/.config/yazi}/cheatsheet.txt"; read -rsn1; read -rsn9 -t0.05; true', desc = "Key sheet" },
+	{ on = "<Esc>", run = "escape --all", desc = "Clear marks, filter and search" },
+
+	{ on = "<C-c>",       run = "plugin dolphin copy",        desc = "Copy" },
+	{ on = "<C-x>",       run = "plugin dolphin cut",         desc = "Cut" },
+	{ on = "<C-v>",       run = "plugin dolphin paste",       desc = "Paste" },
+	{ on = "y",           run = "plugin dolphin copy",        desc = "Copy" },
+	{ on = "p",           run = "plugin dolphin paste",       desc = "Paste" },
+	{ on = "<C-z>",       run = "plugin dolphin restore",     desc = "In the trash: restore" },
+	{ on = "<Delete>",    run = "plugin dolphin delete",      desc = "Move to trash" },
+	{ on = "<S-Delete>",  run = "plugin dolphin erase",       desc = "Delete permanently" },
+	{ on = "<F2>",        run = "plugin dolphin rename",      desc = "Rename" },
+	{ on = "<F10>",       run = "plugin dolphin folder",      desc = "New folder" },
+	{ on = "<F5>",        run = "refresh",                    desc = "Refresh" },
+	{ on = "<C-h>",       run = "hidden toggle",              desc = "Show or hide hidden files" },
+	{ on = "/",           run = "plugin dolphin find",        desc = "Go to the next that contains" },
+	{ on = "<C-f>",       run = "search --via=fd",            desc = "Search by name from here down" },
+
+	{ on = "<Enter>",     run = "plugin dolphin open",        desc = "Enter or open" },
+	{ on = "o",           run = "plugin dolphin open",        desc = "Enter or open" },
+	{ on = "O",           run = "plugin dolphin menu",        desc = "Open with" },
+	{ on = "<S-Enter>",   run = "plugin dolphin menu",        desc = "Open with" },
+	{ on = "<Backspace>", run = "leave",                      desc = "Parent folder" },
+	{ on = "<A-Up>",      run = "leave",                      desc = "Parent folder" },
+	{ on = "<A-Left>",    run = "back",                       desc = "Back" },
+	{ on = "<A-Right>",   run = "forward",                    desc = "Forward" },
+
+	{ on = "<Space>",     run = "plugin dolphin mark",        desc = "Mark or unmark" },
+	{ on = "<S-Down>",    run = "plugin dolphin down",        desc = "Select downwards" },
+	{ on = "<S-Up>",      run = "plugin dolphin up",          desc = "Select upwards" },
+
+	{ on = "<C-t>",        run = "tab_create --current",     desc = "New tab" },
+	{ on = "<C-w>",        run = "close",                    desc = "Close the tab" },
+	{ on = "q",            run = "close",                    desc = "Close the tab, or Yazi if it is the last" },
+	{ on = "<C-PageDown>", run = "tab_switch 1 --relative",  desc = "Next tab" },
+	{ on = "<C-PageUp>",   run = "tab_switch -1 --relative", desc = "Previous tab" },
+
+	{ on = [ "g", "h" ], run = "cd ~",                       desc = "Home" },
+	{ on = [ "g", "d" ], run = "cd ~/Downloads",             desc = "Downloads" },
+	{ on = [ "g", "o" ], run = "cd ~/Documents",             desc = "Documents" },
+	{ on = [ "g", "s" ], run = "cd ~/Pictures/Screenshots",  desc = "Screenshots" },
+	{ on = [ "g", "m" ], run = "cd /mnt",                    desc = "Mounted disks" },
+	{ on = [ "g", "t" ], run = "plugin trash",               desc = "Trash" },
+
+	{ on = "a",     run = "plugin dolphin letter", desc = "Nothing" },
+	{ on = "A",     run = "plugin dolphin letter", desc = "Nothing" },
+	{ on = "d",     run = "plugin dolphin letter", desc = "Nothing" },
+	{ on = "D",     run = "plugin dolphin letter", desc = "Nothing" },
+	{ on = "P",     run = "plugin dolphin letter", desc = "Nothing" },
+	{ on = "r",     run = "plugin dolphin letter", desc = "Nothing" },
+	{ on = "x",     run = "plugin dolphin letter", desc = "Nothing" },
+	{ on = "X",     run = "plugin dolphin letter", desc = "Nothing" },
+	{ on = "Y",     run = "plugin dolphin letter", desc = "Nothing" },
+	{ on = "-",     run = "plugin dolphin letter", desc = "Nothing" },
+	{ on = "_",     run = "plugin dolphin letter", desc = "Nothing" },
+	{ on = "<C-->", run = "plugin dolphin letter", desc = "Nothing" },
+]
+
+[input]
+prepend_keymap = [
+	{ on = "<Esc>", run = "close",          desc = "Cancel" },
+	{ on = "<C-v>", run = [ "escape", "paste", "insert --append" ], desc = "Paste" },
+]
